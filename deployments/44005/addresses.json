@@ -1,0 +1,18 @@
+{
+  "chainId": 44005,
+  "deployedAt": null,
+  "commit": null,
+  "note": "腳手架佔位；合約實作並部署後由 scripts/deploy.ts 填入。瀏覽器無法驗證合約原始碼，本檔入庫作為部署證據。",
+  "contracts": {
+    "FundUnit": null,
+    "FundSettlement": null,
+    "AsOfTreasury": null,
+    "RegistrarAttestation": null,
+    "WatchtowerFreshnessLayer": null
+  },
+  "registerId": null,
+  "profile": {
+    "settlementPeriod": null,
+    "horizon": null
+  }
+}

@@ -1,0 +1,23 @@
+.stages
+
+# 私鑘與本機設定永不入庫
+.env
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# 其他
+*.log
+.DS_Store
+
+# Local nonce ledger (RPC fallback) and local rehearsals
+.nonces.*.json
+deployments/31337/
+.env.local

@@ -1,0 +1,44 @@
+name: QDay CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, ready_for_review, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qday-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Contract tests and workspace build
+    # Skip draft PRs; they run once marked ready for review.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11.25.0"
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: "v1.7.1"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+        env:
+          FOUNDRY_PROFILE: ci
+      - run: pnpm build:contracts
+      - run: pnpm -r build
+      - run: git diff --exit-code -- packages/contracts-ts/src

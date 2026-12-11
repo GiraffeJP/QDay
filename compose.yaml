@@ -1,0 +1,47 @@
+# Three runtime units: app / registrar-sim / relayer.
+#   pnpm run deploy        # writes contract addresses into .env
+#   docker compose up --build
+# Open http://localhost:5173. VITE_* values are compiled into the app image, so
+# rebuild after the addresses change. Keys come from .env (never committed).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+      args:
+        VITE_CHAIN_ID: ${CHAIN_ID:-44005}
+        VITE_RPC_URL: ${RPC_URL:-}
+        VITE_FUND_UNIT_ADDRESS: ${FUND_UNIT_ADDRESS:-}
+        VITE_FUND_SETTLEMENT_ADDRESS: ${FUND_SETTLEMENT_ADDRESS:-}
+        VITE_AS_OF_TREASURY_ADDRESS: ${AS_OF_TREASURY_ADDRESS:-}
+    ports:
+      - "${APP_PORT:-5173}:80"
+    depends_on:
+      - registrar-sim
+      - relayer
+
+  registrar-sim:
+    build:
+      context: .
+      dockerfile: services/registrar-sim/Dockerfile
+    ports:
+      - "${REGISTRAR_SIM_PORT:-8787}:8787"
+    environment:
+      - REGISTRAR_KEY=${REGISTRAR_KEY}
+      - RPC_URL=${RPC_URL:-https://rpc-test.qday.info}
+      - REGISTRAR_SIM_PORT=8787
+
+  relayer:
+    build:
+      context: .
+      dockerfile: services/relayer/Dockerfile
+    ports:
+      - "${RELAYER_PORT:-8788}:8788"
+    environment:
+      - RELAYER_KEY=${RELAYER_KEY}
+      - CHAIN_ID=${CHAIN_ID:-44005}
+      - RPC_URL=${RPC_URL:-https://rpc-test.qday.info}
+      - AS_OF_TREASURY_ADDRESS=${AS_OF_TREASURY_ADDRESS}
+      - REGISTRAR_SIM_URL=http://registrar-sim:8787
+      - RELAYER_PORT=8788

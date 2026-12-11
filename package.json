@@ -1,0 +1,20 @@
+{
+  "name": "qday",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "pnpm --filter @fund/contracts-ts generate && pnpm -r build",
+    "build:contracts": "forge build --root contracts && pnpm --filter @fund/contracts-ts generate",
+    "test": "forge test --root contracts",
+    "gen:accounts": "tsx scripts/gen-accounts.ts",
+    "fund:wallets": "tsx scripts/fund-wallets.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "seed": "tsx scripts/seed.ts",
+    "demo": "tsx scripts/scenario.ts",
+    "up": "docker compose up --build"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  }
+}

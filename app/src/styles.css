@@ -1,0 +1,74 @@
+:root {
+  font-family: system-ui, -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+
+body {
+  margin: 0;
+  color: #1f1f1f;
+  background: #fafafa;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.nav {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: #555;
+}
+
+.nav-link.active {
+  color: #000;
+  font-weight: 600;
+}
+
+.panel {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin: 12px 0;
+  padding: 12px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.todo {
+  color: #b06000;
+}
+
+.clocks {
+  display: flex;
+  gap: 12px;
+}
+
+.clock {
+  flex: 1;
+  border: 1px dashed #bbb;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.receipts {
+  display: flex;
+  gap: 12px;
+}
+
+.receipts > div {
+  flex: 1;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 8px;
+}

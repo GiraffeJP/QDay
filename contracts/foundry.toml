@@ -1,0 +1,17 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+evm_version = "shanghai"   # Aevum 為 Shanghai，不可使用 Cancun opcode
+solc_version = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+
+# ERC8415-Kit 以 forge dependency pin commit 引入（doc/layout.md〈命名與既定選擇〉）：
+#   forge install <erc8415-kit-repo>@<commit> lib/erc8415-kit
+# 引入後在下方補 remapping：
+# remappings = ["erc8415-kit/=lib/erc8415-kit/src/"]
+
+[profile.ci]
+fuzz = { runs = 5000 }
+invariant = { runs = 1000 }
