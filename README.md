@@ -121,9 +121,11 @@ ENV_FILE=.env.local pnpm run deploy && ENV_FILE=.env.local pnpm demo
 ```bash
 pnpm --filter @fund/relayer dev          # gasless capital-call relay on :8788
 pnpm --filter @fund/app dev              # http://localhost:5173
-# or, all three services in containers:
-docker compose up --build
+# or, all three services in containers (Sepolia shown; omit both variables for Aevum):
+CHAIN_ID=11155111 RPC_URL=https://ethereum-sepolia-rpc.publicnode.com docker compose up --build
 ```
+
+The containers serve the app on `:5173` (nginx, with `/relayer/` and `/registrar-sim/` proxied), the registrar simulator on `:8787` and the relayer on `:8788`; `GET /health` on either service returns `{"ok":true}`.
 
 ## Environment variables
 
