@@ -82,7 +82,7 @@ Deployed 2026-12-11 from commit [`a962f46`](https://github.com/GiraffeJP/QDay/co
 
 Key transactions: [administrator opens the gap](https://sepolia.etherscan.io/tx/0xe6ee2fd79659e8a5b5075333bf3c0a72c0c9aff942641a211f6189f617d2b45e) · [relayer finalizes E2](https://sepolia.etherscan.io/tx/0x0f4fe40f38bc4e4a424507cc5c6715e5df673f2856131da57501f868b565fe77) · [LP-A claims](https://sepolia.etherscan.io/tx/0xaa3448f1aaedef1d8021c508698e4d051804b66de91883db0e624d31021b96a6) · [LP-A pays the call gaslessly](https://sepolia.etherscan.io/tx/0xe0442cedb7b6b4fa5affcaffef17d8b85c83954c50804c7894244a3739bfde4d)
 
-A first run (unit #1) stopped at step 5 when the load-balanced public RPC answered from a node one block behind; its log is in [`attempt-1.log`](deployments/11155111/attempt-1.log). The scripts now keep a time margin on public chains, and the second run completed.
+A first run (unit #1) stopped at step 5 when the load-balanced public RPC answered from a node one block behind; its log is in [`attempt-1.txt`](deployments/11155111/attempt-1.txt). The scripts now keep a time margin on public chains, and the second run completed.
 <!-- deployment:end -->
 
 ### QDay Aevum testnet (target network)
@@ -147,7 +147,7 @@ The containers serve the app on `:5173` (nginx, with `/relayer/` and `/registrar
 | Variable | Used by | Meaning |
 | --- | --- | --- |
 | `RPC_URL` | scripts, services | Aevum RPC. Default `https://rpc-test.qday.info` |
-| `CHAIN_ID` | scripts | `44005` (Aevum), `11155111` (Sepolia rehearsal with PYUSD) or `31337` (local anvil) |
+| `CHAIN_ID` | scripts | `44005` (Aevum), `11155111` (Sepolia live demo with PYUSD) or `31337` (local anvil) |
 | `EXPLORER_URL` | scripts | Explorer base for links in `tx-hashes.md` |
 | `TUSD8_ADDRESS` | deploy, demo | tUSD8 on Aevum (`0x4565…3483`) |
 | `SETTLEMENT_TOKEN_ADDRESS` | deploy, demo | Overrides the settlement token. Defaults: tUSD8 on 44005, PYUSD on 11155111, a deployed mock on 31337 |
