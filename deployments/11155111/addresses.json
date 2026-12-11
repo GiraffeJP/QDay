@@ -1,0 +1,33 @@
+{
+  "chainId": 11155111,
+  "deployedAt": "2026-12-11T05:31:26.159Z",
+  "commit": "a962f466054829d081f091870fb14f9627c8f432",
+  "rpc": "https://ethereum-sepolia-rpc.publicnode.com",
+  "explorer": "https://sepolia.etherscan.io",
+  "deployer": "0x08c5890c6223cdbfC173Ec6F98d3b9BD9e479861",
+  "contracts": {
+    "FundUnit": "0xc5b32f1242bf0493d8cedf390e0a3fe2eb87385c",
+    "FundSettlement": "0x33deef32dfbbc61c0e5d773f646abfbf90c86c46",
+    "AsOfTreasury": "0x3c158ac1dac95f2695ba1ceade894f075144def5",
+    "RegistrarAttestation": "0x545e357a065fd28d9fd6151d512012f17837899b",
+    "WatchtowerFreshnessLayer": null
+  },
+  "settlementToken": "0xCaC524BcA292aaade2DF8A05cC58F0a65B1B3bB9",
+  "registerId": "0x00edb83287d642d642ec9b9f90b66daee13163a048ba0251ce132174615d7d17",
+  "roles": {
+    "fundManager": "0x08c5890c6223cdbfC173Ec6F98d3b9BD9e479861",
+    "settlementAuthority": "0x56015d9A0937A21Ce082a32A960ebaCA6cA86f7E"
+  },
+  "profile": {
+    "verificationProfileId": "0xfb8f2b4d39cdf28d00a574f580cc4820b7b985dea94dcd93fe572689f8c27150",
+    "settlementPeriodSeconds": 172800,
+    "maxFutureOffsetSeconds": 300
+  },
+  "deployTransactions": {
+    "RegistrarAttestation": "0xe24cee34abfad5b970263e996220b653f6e23424683411a4aa63001b2f818a7c",
+    "FundUnit": "0x8dc303764de7ccef5eb1526e1c9229d99d5793bc3ecce28b9806c1b0a4abd3e0",
+    "FundSettlement": "0x395ad0ea02c2b356662fd6db2a247e1fbdcef134dd4c134fd46ac8d4c6b7a784",
+    "AsOfTreasury": "0xb4d5835b595d96c6dd079bef558fd414bcc702d161dee0285ed4dcc54798cfe4"
+  },
+  "note": "Sources are verified on Sourcify (scripts/verify-sourcify.sh); this file, commit.txt and tx-hashes.md are the deployment evidence. WatchtowerFreshnessLayer is a roadmap item and is not deployed."
+}

@@ -1,0 +1,103 @@
+{
+  "chainId": 11155111,
+  "facts": {
+    "tokenId": "1",
+    "t0": "1796967156"
+  },
+  "rows": [
+    {
+      "step": "0",
+      "actor": "GP",
+      "action": "gas top-up to REGISTRAR",
+      "result": "0.01 ETH",
+      "hash": "0x1cdfbed36d02ec85823b24a4735f3d5c591509f4d16e11d0d70a0dbd1fd165d7"
+    },
+    {
+      "step": "0",
+      "actor": "GP",
+      "action": "gas top-up to LP_A",
+      "result": "0.005 ETH",
+      "hash": "0x7ea284e5f887c6f2aaac8208ed3f7ff7ced51c7ac5f063d79aed27f49d915542"
+    },
+    {
+      "step": "0",
+      "actor": "GP",
+      "action": "gas top-up to LP_B",
+      "result": "0.005 ETH",
+      "hash": "0x3a87fdb2cd5dbffe88b21d45541cfc45d4e9f166f4d12923c558eb6f6d6c081c"
+    },
+    {
+      "step": "0",
+      "actor": "GP",
+      "action": "gas top-up to RELAYER",
+      "result": "0.01 ETH",
+      "hash": "0x5f5ae37c10b63923f6e0a8eab0ad61aec1b62aafdbaddd9184a83e6c48a1af6e"
+    },
+    {
+      "step": "0",
+      "actor": "GP",
+      "action": "PYUSD to LP-A for the capital call",
+      "result": "0.5 PYUSD",
+      "hash": "0x6dfd9312ca1cedce3a64ffaf553e4f6e83157e75ab5b25c12774ce1fe2575a9a"
+    },
+    {
+      "step": "1",
+      "actor": "GP",
+      "action": "mint unit #1 to LP-A",
+      "result": "ownerOf = LP-A",
+      "hash": "0x5fb12f02afee101c238c2dd6e864647e4b0b7c76e770a0bcca2751f2515b5813"
+    },
+    {
+      "step": "1",
+      "actor": "Registrar",
+      "action": "initializeRegister E1 (LP-A, effectiveAt 1796967156)",
+      "result": "first entry admitted",
+      "hash": "0x6dae98f85224c3c4f3206f18564ab8a96f71b6db567e9fa422b8c0048e4c1b01"
+    },
+    {
+      "step": "2",
+      "actor": "LP-A",
+      "action": "transfer #1 to LP-B",
+      "result": "ownerOf = LP-B, holderAsOf(now) = LP-A",
+      "hash": "0xa615f78b1e3d57249b9df18da586cdc634d11632e6b42f6acf3c8b98d2b039f0"
+    },
+    {
+      "step": "3",
+      "actor": "LP-A (seller)",
+      "action": "beginSettlement (eth_call)",
+      "result": "refused: NotSettlementAuthority"
+    },
+    {
+      "step": "3",
+      "actor": "GP (manager)",
+      "action": "beginSettlement (eth_call)",
+      "result": "refused: NotSettlementAuthority"
+    },
+    {
+      "step": "3",
+      "actor": "LP-B (current owner)",
+      "action": "beginSettlement (eth_call)",
+      "result": "refused: NotSettlementAuthority"
+    },
+    {
+      "step": "3",
+      "actor": "Relayer",
+      "action": "beginSettlement (eth_call)",
+      "result": "refused: NotSettlementAuthority"
+    },
+    {
+      "step": "4",
+      "actor": "Registrar",
+      "action": "beginSettlement A -> B",
+      "result": "gap open, deadline 1797053580",
+      "hash": "0x7dceefdb43d124409b33ec87795f99f46ad1a1bae095c57c9ea62102f7ad7f67"
+    },
+    {
+      "step": "5",
+      "actor": "GP",
+      "action": "declareDistribution #1 @ 1796967192",
+      "result": "0.1 PYUSD into the claim pool (EIP-3009)",
+      "hash": "0xb8cb15c9c3309719980d6230ec9b71fe87a69316ef4aea6216d309a1b5e8059b"
+    }
+  ]
+}

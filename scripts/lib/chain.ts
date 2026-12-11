@@ -218,11 +218,15 @@ export async function latestTimestamp(): Promise<bigint> {
 }
 
 /** Wait until the chain's latest block timestamp is at least `t` (bounded). */
-export async function waitForChainTime(t: bigint, maxMs = 120_000): Promise<bigint> {
+// Load-balanced public RPCs can answer from a node one or two blocks behind, so on a
+// public chain the returned instant trails the newest block by a margin. It is still >= t.
+const TIME_MARGIN = CHAIN_ID === 31337 ? 0n : 30n;
+
+export async function waitForChainTime(t: bigint, maxMs = 180_000): Promise<bigint> {
   const start = Date.now();
   for (;;) {
     const now = await latestTimestamp();
-    if (now >= t) return now;
+    if (now >= t + TIME_MARGIN) return now - TIME_MARGIN;
     if (Date.now() - start > maxMs) throw new Error(`chain time did not reach ${t} (at ${now}); is the chain producing blocks?`);
     await sleep(2_000);
   }

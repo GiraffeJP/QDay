@@ -96,7 +96,9 @@ async function main(): Promise<void> {
       maxFutureOffsetSeconds: Number(MAX_FUTURE_OFFSET),
     },
     deployTransactions: hashes,
-    note: "The Aevum explorer cannot verify contract sources yet; this file, commit.txt and tx-hashes.md are the deployment evidence. WatchtowerFreshnessLayer is a roadmap item and is not deployed.",
+    note: CHAIN_ID === 44005
+      ? "The Aevum explorer cannot verify contract sources yet; this file, commit.txt and tx-hashes.md are the deployment evidence. WatchtowerFreshnessLayer is a roadmap item and is not deployed."
+      : "Sources are verified on Sourcify (scripts/verify-sourcify.sh); this file, commit.txt and tx-hashes.md are the deployment evidence. WatchtowerFreshnessLayer is a roadmap item and is not deployed.",
   };
   writeDeployFile("addresses.json", JSON.stringify(addresses, null, 2) + "\n");
   writeDeployFile("commit.txt", `${commit}\n`);
