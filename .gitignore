@@ -1,6 +1,6 @@
 .stages
 
-# 私鑘與本機設定永不入庫
+# Private keys and local settings are never committed
 .env
 
 # Node
@@ -13,7 +13,7 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/
 
-# 其他
+# Other
 *.log
 .DS_Store
 

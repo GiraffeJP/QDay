@@ -1,183 +1,185 @@
-# 時點資本帳
+# Point-in-Time Capital Accounts
 
-本文檔是 ERC-8415 的設計文件。其主要思路是解決私募基金的分配與出資，按名冊確認的時點歸屬，以 tUSD8 結算。
+This is the design document for an ERC-8415 application. Its idea is to settle private-fund distributions and capital calls by the holder the register confirms at a point in time, in tUSD8.
 
-文件狀態：設計稿。合約、部署與 demo 腳本已實作；系統架構見 `architecture.md`，部署證據見 `deployments/44005/`。
+Status: design document. The contracts, deployment and demo scripts are implemented; the system architecture is in `architecture.md`, and the deployment evidence in `deployments/11155111/` (Sepolia) and `deployments/44005/` (Aevum).
 
-## 背景
+## Background
 
-ERC-8415 定義了一種投影。鏈外的名冊，例如房屋登記、授權名冊、保管名冊或合夥人名冊，然而更新是非同步的；每一次變更都帶一個生效時點與內容承諾。標準把這些變更投影成一條只可追加、生效時點嚴格遞增的序列。第一筆 entry 之後的任何時點都解析出唯一一個名冊確認人；更早的時點，`entryAsOf` 與 `holderAsOf` 會 revert，`isFinalAsOf` 回傳 false 而不 revert。這個答案日後會不會被改寫，由同一組不變量判定。
+ERC-8415 defines a projection. Off-chain registers, such as land registries, licence registers, custody registers or partnership registers, update asynchronously; every change carries an effective time and a content commitment. The standard projects these changes into an append-only sequence with strictly increasing effective times. Any time after the first entry resolves to exactly one confirmed holder; for earlier times `entryAsOf` and `holderAsOf` revert, and `isFinalAsOf` returns false without reverting. Whether that answer can later be rewritten is decided by the same set of invariants.
 
-標準目前是 Draft，上游 PR 尚未合併。可用的實作在 ERC8415-Kit。
+The standard is still a draft and the upstream PR has not been merged. A usable implementation is ERC8415-Kit.
 
-本專案在標準之上做應用，該應用嘗試解決的問題是：在名冊落後於鏈的這段期間，基金的派息的歸屬問題。
+This project builds an application on top of the standard. The problem it addresses: while the register lags behind the chain, who is a fund's payout owed to?
 
-## 為什麼選擇私募基金場景
+## Why private funds
 
-私募基金的單位轉讓牽涉三個不同的時間。
+Transferring a private-fund unit involves three different times.
 
-交易日由鏈決定，`ownerOf` 在一個區塊內就改變。登記日由行政代理決定，轉讓要經 GP 同意才記入合夥人名冊，可能是數週之後，也可能被拒絕。事件日由基金決定，分配有 record date，出資有生效時點。
+The trade date is set by the chain: `ownerOf` changes within one block. The registration date is set by the fund administrator: a transfer enters the partnership register only with the GP's consent, possibly weeks later, or it is refused. The event date is set by the fund: a distribution has a record date, a capital call an effective time.
 
-事件日落在交易日之後、登記日之前的窗口很常見。如果這種情況發生，分配要給窗口內的哪個角色？現行做法是把錢保留在基金，等名冊確立後由有權者提出請求，然後依賴於人工比對名冊與轉讓協議。出資則是更加麻煩的場景，它是一筆負債，慣例是靠轉讓協議的附表把某段期間的義務分給買方或賣方。
+An event date falling after the trade date and before the registration date is common. When it happens, who in that window gets the distribution? Today the money is held back in the fund until the register settles, the entitled party makes a claim, and someone matches the register against the transfer agreement by hand. A capital call is harder still: it is a liability, and by convention a schedule to the transfer agreement assigns the obligations of a given period to the buyer or the seller.
 
-因此解決這些問題實質需要是相同的：需要知道某個時點名冊上是誰，以及在隨後的時間內該結果是否還會發生變更。ERC-721 只回答現在誰持有，而無法對未來做出承諾和保證。
+Solving these problems needs the same two things: who the register shows at a given time, and whether that answer can still change later. ERC-721 only answers who holds the token now, and promises nothing about the future.
 
-## 資料模型
+## Data model
 
-系統同時暴露兩個部位。`ownerOf` 是可交易部位，隨市場移動，任何時候都不被封鎖。`holderAsOf(tokenId, t)` 是名冊在該時點確認的人，只有在名冊的變更被證明之後才會移動。
+The system exposes two positions at once. `ownerOf` is the tradeable position: it moves with the market and is never blocked. `holderAsOf(tokenId, t)` is the holder the register confirms at that time, and it moves only after a change to the register has been proven.
 
-entry 只攜帶 holder、生效與被取代時點、對內容的 commitment、前一筆的 commitment、名冊裡的 locator 與版號。名冊內容不上鏈，鏈上是承諾與定位；合夥人身分與出資條款留在名冊裡。
+An entry carries only the holder, the effective and superseded times, a commitment to the content, the previous entry's commitment, a locator into the register and a version. Register contents stay off chain; the chain holds commitments and locators, and partner identities and commitment terms stay in the register.
 
-三個查詢各有用途，不能互相替代。
+The three queries each have their own job and cannot stand in for one another.
 
-`holderAsOf` 回答 t 時刻名冊上是誰，分配付給誰、出資向誰收都靠它。`isFinalAsOf` 回答這個答案還會不會被後來的變更改寫，分配池能不能清算、放款能不能執行靠它。`openGapOf` 與 `openedAt` 回答此刻有沒有變更在途、從何時開始，用來標記爭議窗口。
+`holderAsOf` answers who the register shows at time t; distributions are paid to, and capital calls collected from, that holder. `isFinalAsOf` answers whether a later change can still rewrite that answer; whether a distribution pool can be cleared or a payment executed depends on it. `openGapOf` and `openedAt` answer whether a change is in flight right now and since when; they mark the dispute window.
 
-爭議中的判定：gap 在該時點當時或之前開啟，該時點才算爭議中；之後才開啟的 gap 不波及更早的時點。timeline 頁面的陰影從 `openedAt` 起算。
+When is an instant contested: only if a gap opened at or before that instant. A gap opened later does not reach back to earlier instants. The shading on the timeline page starts at `openedAt`.
 
-終局規則是一個比較：
+The finality rule is a comparison:
 
 ```
 isFinalAsOf(tokenId, t) == true
   iff  firstEntry.effectiveAt <= t < latestEntry.effectiveAt
 ```
 
-開放中的 gap 不會使已經終局的時點變成暫定。本專案把「有 gap 就不付款」寫成應用政策，在付款交易內檢查；標準的終局條件只有上面那條比較。
+An open gap never turns an instant that is already final back into a provisional one. This project writes "no payment while a gap is open" as an application policy, checked inside the payment transaction; the standard's finality condition is only the comparison above.
 
-標準要求投影介面由 ERC-721 合約本身實作，因此單位的 token 合約與投影是同一個合約。
+The standard requires the ERC-721 contract itself to implement the projection interface, so the unit's token contract and the projection are the same contract.
 
-## 場景設定
+## Scenario
 
-示範用一個基金、一類單位、四個 token（#1 到 #4），追蹤 #1 由 A 轉讓給 B 的過程。金額刻意壓小，配合 faucet 每個地址 5 tUSD8 的上限：分配每單位 0.10，出資每單位 0.25（承諾額的 25%），轉讓價 0.60。
+The demo uses one fund, one unit class and four tokens (#1 to #4), and follows the transfer of #1 from A to B. Amounts are deliberately small to fit the faucet's 5 tUSD8 per address: a distribution of 0.10 per unit, a capital call of 0.25 per unit (25% of the commitment), and a transfer price of 0.60.
 
-時點一律是 Unix 秒，與 `block.timestamp` 同尺度，名冊時間與鏈上時間可以直接比較。下表的 1000 到 2000 是縮小的示意值，實作用真實時間戳記。profile 另設前瞻上限，過遠的未來 effectiveAt 會被拒絕，因為一筆遠期 entry 會讓該 token 的投影永久無法再前進。
+Times are always Unix seconds, on the same scale as `block.timestamp`, so register time and chain time compare directly. The values 1000 to 2000 in the table below are scaled-down illustrations; the implementation uses real timestamps. The profile also sets a look-ahead limit: an `effectiveAt` too far in the future is refused, because one far-future entry would stop that token's projection from ever moving forward again.
 
-名冊的時鐘刻意落後於鏈。
+The register's clock deliberately lags behind the chain.
 
-| 時點 | 名冊紀錄                | 鏈上同時發生                    | 可觀察狀態                                          |
-| ---: | ----------------------- | ------------------------------- | --------------------------------------------------- |
-| 1000 | E1 確認 A，第一筆 entry | 發行完成                        | `holderAsOf(1000) = A`                              |
-|    — | —                       | A 把 #1 轉給 B                  | `ownerOf = B`，投影未動                             |
-| 1500 | 尚無                    | GP 宣告分配，recordDate = 1500  | `holderAsOf(1500) = A`，`isFinalAsOf(1500) = false` |
-| 1700 | 尚無                    | GP 宣告出資，callInstant = 1700 | 歸屬 A，仍是暫定                                    |
-| 1800 | E2 追認 A→B             | 到鏈，gap 關閉                  | 1500 與 1700 同時變終局                             |
-| 2000 | E3 確認心跳，仍是 B     | 到鏈                            | 1800 到 2000 變終局，2000 之後仍暫定                |
+| Time | Register record | Meanwhile on chain | Observable state |
+| ---: | --- | --- | --- |
+| 1000 | E1 confirms A, the first entry | Issuance complete | `holderAsOf(1000) = A` |
+| — | — | A transfers #1 to B | `ownerOf = B`, projection unchanged |
+| 1500 | None yet | GP declares a distribution, recordDate = 1500 | `holderAsOf(1500) = A`, `isFinalAsOf(1500) = false` |
+| 1700 | None yet | GP declares a capital call, callInstant = 1700 | Attributed to A, still provisional |
+| 1800 | E2 ratifies A→B | Lands on chain, the gap closes | 1500 and 1700 become final together |
+| 2000 | E3 heartbeat, still B | Lands on chain | 1800 to 2000 become final; after 2000 still provisional |
 
-1500 的分配屬於 A，儘管 token 當時已在 B 手上。E2 到鏈之前 `isFinalAsOf(1500)` 為 false，錢既不進 B 也不退回，留在以 `(tokenId, 1500)` 為鍵的分配池；E2 到鏈後該時點終局，A 才把 0.10 領走。
+The distribution at 1500 belongs to A, even though B already held the token. Until E2 lands, `isFinalAsOf(1500)` is false: the money goes neither to B nor back, and stays in the pool keyed by `(tokenId, 1500)`. Once E2 lands the instant is final and A takes the 0.10.
 
-1700 的出資屬於 A，即使 B 當時已經持有 token。合約向 `holderAsOf(1700)` 收取 0.25。若改用 `ownerOf` 結算，會向 B 收，收錯人。
+The capital call at 1700 belongs to A, even though B already held the token. The contract collects 0.25 from `holderAsOf(1700)`. Settling by `ownerOf` would charge B, the wrong party.
 
-同一筆轉讓因此同時改變兩個方向的錢：A 收 0.10，A 付 0.25，B 只承接剩餘的承諾額。基金與合夥人之間的 tUSD8 是雙向流動。
+So one transfer moves money in both directions: A receives 0.10 and pays 0.25, and B takes over only the remaining commitment. tUSD8 flows both ways between the fund and its partners.
 
-## 轉讓流程
+## Transfer flow
 
-發行。第一筆 entry 也帶 proof，由行政代理以 `initializeRegister` 提交。它沒有前一筆可以連結，binding 版號固定為 1，後續 admission 的版號至少是 2，兩種證明無法互換重放。
+Issuance. The first entry also carries a proof and is submitted by the administrator through `initializeRegister`. It has no predecessor to link to, so its binding version is always 1; later admissions are version 2 or more, so the two kinds of proof cannot be replayed as each other.
 
-正常路徑。行政代理為 A→B 開一個 gap，`expectedHolder` 設為 B，`snapshotHash` 錨定名冊的起算狀態，這樣為某個狀態開的 gap 收不到為另一個狀態產生的證明。deadline 不得晚於 settlementPeriod。本實作跟隨 Kit：一個 token 至多一個開放 gap，已有 gap 時再開會被拒，不提供 supersession。B 在這段期間照常持有並可再轉讓，投影不動。
+Normal path. The administrator opens a gap for A→B, with `expectedHolder` set to B and `snapshotHash` anchoring the register's starting state, so a gap opened for one state cannot accept a proof made for another. The deadline may be at most settlementPeriod away. This implementation follows the Kit: at most one open gap per token, opening another while one is open is refused, and there is no supersession. B holds the token as usual in the meantime and may transfer it again; the projection does not move.
 
-名冊把 A→B 記入並簽出 attestation 後，任何人都可以代送 finalize。合約驗證 proof 綁定了鏈、合約、token、settlement、holder、snapshot、前後 commitment、版號與生效時點；遠端高度必須嚴格高於該 token 上次消費的高度，proof 一經消費不可重放。成功時在同一個交易裡消費 proof、記錄高度、追加 entry、關閉 gap，失敗則全部回退。1500 與 1700 這兩個早於 1800 的時點在此刻一起變成終局。關閉 gap 本身不授予終局：先前的區間由後到的 entry 關閉，走的是平常的 later-admission 規則，結算動作沒有另外賦予效力。
+Once the register records A→B and signs an attestation, anyone may submit `finalizeSettlement`. The contract checks that the proof binds the chain, contract, token, settlement, holder, snapshot, previous and new commitments, version and effective time; the remote height must be strictly above the height last consumed for that token, and a consumed proof cannot be replayed. On success the same transaction consumes the proof, records the height, appends the entry and closes the gap; on failure everything reverts. The instants 1500 and 1700, both before 1800, become final together at this moment. Closing the gap does not itself grant finality: the earlier interval is closed by the later entry under the ordinary later-admission rule, and settlement adds no separate effect.
 
-否決路徑。行政代理選擇不追認，deadline 過後由開啟者取消，deadline 之前取消會被拒，避免名冊已經定案的紀錄被單方面丟下。`cancelSettlement` 結束爭議，但投影不變：B 仍是 `ownerOf`，A 仍是 1500 的確認人，分配池仍指向 A。資金如何回捲屬於轉讓協議與商業條款，協議不提供 clawback，這一塊在 demo 中標為範圍外。
+Veto path. If the administrator chooses not to ratify, the opener cancels after the deadline; cancelling before the deadline is refused, so a record the register has already settled cannot be dropped unilaterally. `cancelSettlement` ends the dispute but leaves the projection unchanged: B is still `ownerOf`, A is still the confirmed holder at 1500, and the distribution pool still points to A. How funds are unwound belongs to the transfer agreement and commercial terms; the protocol offers no clawback, and the demo marks this as out of scope.
 
-權限。`isSettlementAuthority` 只對行政代理的 key 回傳 true。token 現在持有人不行，GP 也不行，轉讓 token 不會改變這個判斷。`finalizeSettlement` 開放給任何帳號，驗證不讀 `msg.sender`。
+Permissions. `isSettlementAuthority` returns true only for the administrator's key. Neither the current token holder nor the GP qualifies, and transferring the token does not change that. `finalizeSettlement` is open to any account; verification does not read `msg.sender`.
 
-## 分配與出資
+## Distributions and capital calls
 
-分配以 `(tokenId, instant)` 為鍵進入池子。認領時在同一個交易裡讀三次：`isFinalAsOf` 必須為 true，`holderAsOf` 必須是呼叫者，`openGapOf` 必須為零（本應用的政策）。狀態在外部呼叫之前寫入，金額依宣告時的定額支付，不依合約餘額。
+A distribution enters a pool keyed by `(tokenId, instant)`. A claim reads three things in the same transaction: `isFinalAsOf` must be true, `holderAsOf` must be the caller, and `openGapOf` must be zero (this application's policy). State is written before the external call, and the declared fixed amount is paid, not the contract balance.
 
-出資反向。每次 call 定義為 `(callInstant, amountPerUnit)`，繳款交易內讀 `holderAsOf(callInstant)`，只有那個時點被名冊確認的人付得成。B 在 call 之後接手、名冊未追認時，不會被扣到一筆不屬於他的錢；A 也躲不掉。
+A capital call runs the other way. Each call is defined as `(callInstant, amountPerUnit)`, and the payment transaction reads `holderAsOf(callInstant)`: only the holder the register confirmed at that instant can pay it. If B takes over after the call and the register has not ratified the transfer, B is not charged an amount that is not theirs; and A cannot avoid it either.
 
-對照模式把同一筆計算改用 `ownerOf`，畫面上兩張收據並列：左邊付給 A，右邊付給 B。差額就是名冊落後的代價。
+Comparison mode runs the same calculation with `ownerOf` and shows the two receipts side by side: left paid to A, right paid to B. The difference is the cost of the register's lag.
 
-心跳。讓一個時點變終局的是任何一筆生效時點更晚的 entry；holder 沒有變動時，確認同一個 holder 的 entry 是唯一的來源，所以 profile 要提供產生它的方法，本專案由行政代理定期送出確認 entry。沒有它，較新的時點停在暫定。心跳停止時，watchtower 把 head 標為 `STALE`，與仍在等待的 `FRESH_PENDING` 分開顯示，池子轉入爭議路徑。
+Heartbeat. What makes an instant final is any entry with a later effective time; when the holder has not changed, an entry confirming the same holder is the only source, so the profile must provide a way to produce one, and in this project the administrator sends confirming entries periodically. Without them, newer instants stay provisional. When heartbeats stop, the watchtower marks the head `STALE`, shown apart from a `FRESH_PENDING` head that is still waiting, and the pool moves to the dispute path.
 
-## 參與者
+## Participants
 
-| 角色          | key                     | 職責                                   | 對應                                  |
-| ------------- | ----------------------- | -------------------------------------- | ------------------------------------- |
-| GP 與基金經理 | EOA                     | 宣告分配與出資、設 record date 與參數  | 合約 owner，不是 settlement authority |
-| 行政代理      | 獨立 EOA，demo 為模擬器 | 開關 gap、簽 attestation、發心跳、否決 | `isSettlementAuthority == true`       |
-| LP-A          | EOA                     | 轉讓、認領自己那期分配、繳自己那期出資 | 名冊確認人                            |
-| LP-B          | EOA                     | 買入、承接承諾額                       | `ownerOf` 已是他，`holderAsOf` 還不是 |
-| Relayer       | 無特權 EOA              | 代送 finalize                          | 任何人可代送，送 proof 不授予權利     |
-| 稽核者        | 免登入                  | 重查任何時點                           | 三個查詢                              |
+| Role | Key | Responsibilities | Mapping |
+| --- | --- | --- | --- |
+| GP and fund manager | EOA | Declare distributions and capital calls, set record dates and parameters | Contract owner, not the settlement authority |
+| Fund administrator | Separate EOA; a simulator in the demo | Open and close gaps, sign attestations, send heartbeats, veto | `isSettlementAuthority == true` |
+| LP-A | EOA | Transfer, claim its own distribution, pay its own capital call | Confirmed holder |
+| LP-B | EOA | Buy, take over the remaining commitment | Already `ownerOf`, not yet `holderAsOf` |
+| Relayer | Unprivileged EOA | Submit `finalizeSettlement` | Anyone may submit; submitting a proof grants no rights |
+| Auditor | No sign-in | Re-check any instant | The three queries |
 
-demo 會示範五次呼叫：LP-A、GP、LP-B 分別嘗試 `beginSettlement` 都被拒，行政代理成功；接著由 relayer 代送 finalize 也成功。
+The demo shows the permission calls: LP-A, the GP, LP-B and the relayer each try `beginSettlement` and are refused, the administrator succeeds, and then the relayer submits `finalizeSettlement` successfully.
 
-## 合約
+## Contracts
 
-| 合約                       | 職責                                                                                                                                     | 介面                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `FundUnit`                 | ERC-721 本體，同時實作投影並內建不變量檢查；`registerId` 綁定基金與行政代理身分                                                          | `IRegisterProjection`，`0x6309e170`   |
-| `FundSettlement`           | 投影的唯一寫入者。gap 生命週期、deadline 與 settlementPeriod、proof 驗證、原子寫入；binding 對外可讀，relayer 可在鏈下先算出合約要驗什麼 | `IProjectionSettlement`，`0xf4a7d71b` |
-| `AsOfTreasury`             | 分配池與出資歸屬，同交易內三次讀取，蓋章收據                                                                                             | 應用層                                |
-| `RegistrarAttestation`     | attestation 驗證器，沿用 Kit 的 EIP-191／secp256k1 版本                                                                                  | 應用層                                |
-| `WatchtowerFreshnessLayer` | 新鮮度分類，沿用 Kit 的 watchtower；可選，`STALE` 徽章依賴此合約                                                                         | 應用層                                |
+| Contract | Responsibilities | Interface |
+| --- | --- | --- |
+| `FundUnit` | The ERC-721 itself, also implementing the projection with built-in invariant checks; `registerId` binds the fund to the administrator's identity | `IRegisterProjection`, `0x6309e170` |
+| `FundSettlement` | Sole writer of the projection: gap lifecycle, deadline and settlementPeriod, proof verification, atomic writes; the binding is publicly readable, so a relayer can compute off chain what the contract will check | `IProjectionSettlement`, `0xf4a7d71b` |
+| `AsOfTreasury` | Distribution pools and capital-call attribution, three reads in one transaction, stamped receipts | Application layer |
+| `RegistrarAttestation` | Attestation verifier, reusing the Kit's EIP-191 / secp256k1 version | Application layer |
+| `WatchtowerFreshnessLayer` | Freshness classification, reusing the Kit's watchtower; optional, the `STALE` badge depends on it | Application layer |
 
-Kit 的 `RegisterProjection` 是獨立合約、以 tokenId 為鍵、不綁 ERC-721，而規格要求投影介面由 token 合約本身實作，所以 `FundUnit` 把投影儲存與不變量檢查併入 token 合約；`FundSettlement` 沿用 Kit `ProjectionSettlement` 的形態，在 Kit 中它是投影的 source authority，寫入只經過它開的 gap。規格同時要求投影與結算兩種一致性各自宣告：沒有結算介面的實作仍然有投影。
+The Kit's `RegisterProjection` is a separate contract keyed by tokenId and not tied to ERC-721, while the specification requires the token contract itself to implement the projection interface; so `FundUnit` folds projection storage and invariant checks into the token contract. `FundSettlement` follows the shape of the Kit's `ProjectionSettlement`, which in the Kit is the projection's source authority: writes go only through the gaps it opens. The specification also requires projection and settlement conformance to be declared separately: an implementation without the settlement interface still has a projection.
 
-## 部署與環境
+## Deployment and environment
 
-|        |                                                                                                                           |
-| ------ | ------------------------------------------------------------------------------------------------------------------------- |
-| 網路   | QDay Aevum Testnet，chain ID 44005                                                                                        |
-| RPC    | `https://rpc-test.qday.info`，僅 HTTPS，無 WebSocket                                                                      |
-| 瀏覽器 | `https://explorer-test.qday.info`                                                                                         |
-| Gas    | tQDAY，約 1 gwei。Discord faucet 每個帳號與每個地址各限領一次，1 tQDAY 加 5 tUSD8                                         |
-| 結算幣 | tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`，6 位小數，EIP-712 domain 為 `tUSD8` 版本 2，支援 EIP-2612 與 EIP-3009 |
-| EVM    | Shanghai，不可使用 Cancun opcode                                                                                          |
+| | |
+| --- | --- |
+| Network | QDay Aevum testnet, chain ID 44005 |
+| RPC | `https://rpc-test.qday.info`, HTTPS only, no WebSocket |
+| Explorer | `https://explorer-test.qday.info` |
+| Gas | tQDAY, about 1 gwei. The faucet pays once per account and per address: 1 tQDAY plus 5 tUSD8 |
+| Settlement token | tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`, 6 decimals, EIP-712 domain `tUSD8` version 2, supports EIP-2612 and EIP-3009 |
+| EVM | Shanghai; no Cancun opcodes |
 
-工程上的幾點。官方沒有 bundler 與 paymaster，收款與付款都走 EIP-3009，由無特權 relayer 代付 gas，`receiveWithAuthorization` 綁定基金合約，避免簽名被搶成一般轉帳。`eth_getLogs` 每次上限 1,000 個區塊，索引查詢要自行分段。瀏覽器的合約驗證功能尚未可用，README 需要放部署地址、commit 與 tx hash。交易以 legacy 類型送出。
+The live demo runs on Ethereum Sepolia (chain ID 11155111) with PYUSD standing in for tUSD8; PYUSD has the same EIP-3009 interface and 6 decimals, so the contracts and scripts are unchanged.
 
-## 前端
+Engineering notes. There is no official bundler or paymaster, so collections and payments both use EIP-3009, with an unprivileged relayer paying gas; `receiveWithAuthorization` is bound to the fund contract so a signature cannot be front-run into a plain transfer. `eth_getLogs` is limited to 1,000 blocks per call, so index queries are paged. The Aevum explorer cannot verify contract sources yet, so the README carries deployment addresses, the commit and transaction hashes. Transactions are sent as legacy transactions.
 
-一個 web app，四個畫面。
+## Front end
 
-Fund Console 給 GP：開基金、發單位、宣告分配與出資、看在途清單。
+One web app with four screens.
 
-LP Portal 給合夥人：看部位，已確認與在途分開顯示，認領分配，繳出資，轉讓。
+Fund Console, for the GP: open the fund, issue units, declare distributions and capital calls, watch in-flight transfers.
 
-Registrar Adapter 給行政代理，demo 中是模擬器：追認或否決轉讓、選 effectiveAt、發心跳、停止回應。
+LP Portal, for partners: view positions, with confirmed and in-flight shown apart; claim distributions, pay capital calls, transfer.
 
-Timeline 免登入：兩條時間軸並排，左邊是鏈的時鐘以秒走，右邊是名冊的時鐘以天走，中間的陰影區是爭議窗口。每個時點標一枚 `FINAL`、`PROVISIONAL` 或 `STALE` 徽章，徽章對應錢的不同處置。
+Registrar Adapter, for the administrator (a simulator in the demo): ratify or veto transfers, choose `effectiveAt`, send heartbeats, stop responding.
 
-## Demo 內容
+Timeline, no sign-in: two timelines side by side, the chain's clock ticking in seconds on the left and the register's clock in days on the right, with the dispute window shaded between them. Each instant carries a `FINAL`, `PROVISIONAL` or `STALE` badge, and each badge means the money is handled differently.
 
-- 發行與第一筆名冊紀錄，顯示 `RegisterInitialized` 與 `registerId`
-- A 把 #1 轉給 B，`ownerOf` 立刻改變，投影顯示未動
-- GP 宣告分配，錢進入池子，徽章顯示暫定
-- B 嘗試認領被拒，畫面顯示 revert 原因
-- 名冊追認，1500 與 1700 同時終局，A 領走分配、A 繳出資，兩筆錢同時動
-- 對照模式把同一筆出資改用 `ownerOf` 計算，向 B 收
-- 收據重查：同一時點事後再讀，答案不變
-- 行政代理停止回應，head 標為 `STALE`，池子轉爭議路徑
-- 否決路徑：deadline 過後取消，投影不變
+## Demo content
 
-拍攝節奏大約三分鐘：開場講名冊落後（20 秒）、權限矩陣（30 秒）、轉讓不凍結（20 秒）、分配進池與認領被拒（40 秒）、出資歸屬與對照模式（40 秒）、名冊追認與兩筆錢（30 秒）、收據與 `STALE`（20 秒）、邊界聲明（10 秒）。
+- Issuance and the first register record, showing `RegisterInitialized` and `registerId`
+- A transfers #1 to B: `ownerOf` changes at once, the projection does not move
+- The GP declares a distribution: money enters the pool, the badge shows provisional
+- B tries to claim and is refused, with the revert reason on screen
+- The register ratifies: 1500 and 1700 become final together, A takes the distribution and pays the capital call, both amounts move at once
+- Comparison mode computes the same capital call with `ownerOf` and charges B
+- Receipt re-check: reading the same instant again later gives the same answer
+- The administrator stops responding: the head is marked `STALE` and the pool moves to the dispute path
+- Veto path: cancelled after the deadline, projection unchanged
 
-## 名詞
+Video pacing, about three minutes: the register's lag (20 s), the permission matrix (30 s), transfers are not frozen (20 s), the distribution enters the pool and the claim is refused (40 s), capital-call attribution and comparison mode (40 s), ratification and the two amounts (30 s), receipts and `STALE` (20 s), scope statement (10 s).
 
-| 中文       | 英文                       | 出處                                   |
-| ---------- | -------------------------- | -------------------------------------- |
-| 名冊       | register                   | ERC-8415                               |
-| 名冊確認人 | confirmed holder           | `holderAsOf`                           |
-| 可交易部位 | tradeable position         | `ownerOf`                              |
-| 終局       | final                      | `isFinalAsOf`                          |
-| 暫定       | provisional                | `isFinalAsOf`                          |
-| 在途       | open gap                   | `openGapOf`                            |
-| 爭議中     | contested                  | gap 的 `openedAt` 早於或等於該時點     |
-| 確認心跳   | confirming entry           | 同 holder、更晚 `effectiveAt` 的 entry |
-| 行政代理   | fund administrator         | 本專案                                 |
-| 分配、出資 | distribution、capital call | 本專案                                 |
-| 分配池     | claim pool                 | 本專案                                 |
+## Glossary
 
-## 參考
+| Term | Source |
+| --- | --- |
+| register | ERC-8415 |
+| confirmed holder | `holderAsOf` |
+| tradeable position | `ownerOf` |
+| final | `isFinalAsOf` |
+| provisional | `isFinalAsOf` |
+| open gap | `openGapOf` |
+| contested | the gap's `openedAt` is at or before the instant |
+| confirming entry (heartbeat) | an entry with the same holder and a later `effectiveAt` |
+| fund administrator | this project |
+| distribution, capital call | this project |
+| claim pool | this project |
 
-規範草案：ERC-8415, Asynchronous Register Projection for NFTs，Draft，上游 PR 尚未合併。
+## References
 
-參考實作：ERC8415-Kit（CC0），含合約、TypeScript 與 Python SDK、conformance suite。
+Draft specification: ERC-8415, Asynchronous Register Projection for NFTs, draft; the upstream PR has not been merged.
 
-新鮮度層：watchtower，EIP-712 attestation、key rotation，分類 `UNKNOWN`／`STALE`／`FRESH_PENDING`／`FRESH_FINAL`。討論中同意把 `FRESH_FINAL` 改名 `REORG_SAFE`，以區分 reorg 安全與名冊終局，repo 目前仍是舊名，demo 按現名顯示。
+Reference implementation: ERC8415-Kit (CC0), with contracts, TypeScript and Python SDKs, and a conformance suite.
 
-消費端範例：`RecordDateClaim.sol`，同交易讀取的參考寫法。
+Freshness layer: watchtower, EIP-712 attestations, key rotation, classes `UNKNOWN` / `STALE` / `FRESH_PENDING` / `FRESH_FINAL`. `FRESH_FINAL` is due to be renamed `REORG_SAFE` to separate reorg safety from register finality; the repo still uses the old name and the demo shows it as is.
 
-平台：Aevum Starter Kit（MIT），鏈設定、EIP-3009 gasless checkout、分段讀取 log。
+Consumer example: `RecordDateClaim.sol`, a reference for reading in the same transaction.
+
+Platform: Aevum Starter Kit (MIT): chain configuration, EIP-3009 gasless checkout, paged log reads.

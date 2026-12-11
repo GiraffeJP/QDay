@@ -2,7 +2,7 @@ import { DeclareCapitalCall } from "./DeclareCapitalCall";
 import { DeclareDistribution } from "./DeclareDistribution";
 import { InFlightList } from "./InFlightList";
 
-/** Fund Console — GP：開基金、發單位、宣告分配與出資、看在途清單（doc/overview.md〈前端〉）。 */
+/** Fund Console — GP: open the fund, issue units, declare distributions and capital calls, watch in-flight transfers (doc/overview.md, Front end). */
 export function ConsolePage() {
   return (
     <section>

@@ -1,11 +1,6 @@
 # lib
 
-forge 依賴落點。
+Vendored dependencies, committed as plain files so a plain `git clone` builds without `--recurse-submodules`.
 
-- `forge-std`：已 vendor v1.17.0（MIT），純檔案入庫——plain `git clone` 即可 build，
-  無需 `--recurse-submodules`。升級：刪除本目錄後 `forge install foundry-rs/forge-std`
-  並移除其 `.git` 目錄與根層 `.gitmodules`。
-- `erc8415-kit`：尚未引入。實作期以 `forge install <erc8415-kit-repo>@<commit>`
-  pin commit（標準仍是 Draft、上游未合併，必須 pin）；引入後在 `foundry.toml`
-  補 remapping，並以 Kit 的介面取代 `src/interfaces/` 的暫稿——
-  selector（0x6309e170／0xf4a7d71b）不可變。
+- `forge-std`: v1.17.0 (MIT). To upgrade, delete the directory, run `forge install foundry-rs/forge-std`, then remove its `.git` directory and the root `.gitmodules`.
+- `erc8415-kit`: ERC8415-Kit at a pinned commit (ERC-8415 is still a draft, so the Kit is pinned rather than tracked). The deployed contracts import `IRegisterProjection` (selector 0x6309e170), `IProjectionSettlement` (selector 0xf4a7d71b), `ProjectionSettlement` and `AttestationProofVerifier` from here. `src/interfaces/` holds the earlier drafts of the two interfaces; the selectors must stay unchanged.

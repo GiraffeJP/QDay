@@ -11,7 +11,7 @@ const NAV = [
   { to: "/timeline", label: "Timeline" },
 ];
 
-/** 四條 route 對應 overview〈前端〉的四畫面；預設落在 Timeline（免登入，稽核者視角）。 */
+/** Four routes for the four screens in doc/overview.md (Front end); the default is Timeline (no sign-in, the auditor's view). */
 export default function App() {
   return (
     <div className="app">

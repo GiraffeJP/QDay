@@ -1,8 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// 開發時 /registrar-sim 代理到本機 registrar-sim（pnpm --filter @fund/registrar-sim dev）。
-// compose 環境改用 VITE_SIM_URL 指向服務名（見 compose.yaml）。
+// In development /registrar-sim is proxied to the local registrar-sim (pnpm --filter @fund/registrar-sim dev).
+// Under Docker Compose, VITE_SIM_URL points at the service name instead (see compose.yaml).
 export default defineConfig({
   plugins: [react()],
   server: {

@@ -1,2 +1,2 @@
-尚未部署。
-部署後由 scripts/deploy.ts 寫入 `git rev-parse HEAD` 的輸出。
+Not deployed yet.
+scripts/deploy.ts writes the output of `git rev-parse HEAD` here on deployment.

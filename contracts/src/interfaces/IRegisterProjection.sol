@@ -1,44 +1,44 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title IRegisterProjection — ERC-8415 投影介面（selector 0x6309e170）
+/// @title IRegisterProjection — ERC-8415 projection interface (selector 0x6309e170)
 ///
-/// 腳手架暫稿：結構與簽名依 doc/overview.md 推導，僅供型別對齊。
-/// 實作前以 ERC8415-Kit pin 的介面取代本檔，selector 不可變。
+/// Scaffold draft: structs and signatures derived from doc/overview.md, for type alignment only.
+/// The deployed contracts use the pinned ERC8415-Kit interface instead; selectors must not change.
 interface IRegisterProjection {
     struct Entry {
-        address holder;             // 名冊確認人
-        uint64 effectiveAt;          // 生效時點，Unix 秒，嚴格遞增
-        uint64 supersededAt;         // 被取代時點
-        bytes32 contentCommitment;    // 名冊內容承諾
-        bytes32 prevCommitment;      // 前一筆的承諾
-        string locator;              // 名冊內的定位
-        uint64 version;              // binding 版號
+        address holder;             // holder confirmed by the register
+        uint64 effectiveAt;          // effective time, Unix seconds, strictly increasing
+        uint64 supersededAt;         // time it was superseded
+        bytes32 contentCommitment;    // commitment to the register contents
+        bytes32 prevCommitment;      // commitment of the previous entry
+        string locator;              // locator inside the register
+        uint64 version;              // binding version
     }
 
     struct Gap {
         bytes32 gapId;
-        address expectedHolder;      // 為誰開的 gap
-        bytes32 snapshotHash;        // 錨定名冊起算狀態
-        uint64 openedAt;             // gap 開啟時點
-        uint64 deadline;             // 不得晚於 settlementPeriod
+        address expectedHolder;      // holder the gap was opened for
+        bytes32 snapshotHash;        // anchors the register's starting state
+        uint64 openedAt;             // time the gap opened
+        uint64 deadline;             // at most settlementPeriod away
     }
 
-    /// @dev t 時刻名冊上是誰。分配付給誰、出資向誰收都靠它。
-    ///      早於第一筆 entry 的時點 revert。
+    /// @dev Who the register shows at time t. Distributions are paid to, and capital calls charged to, this holder.
+    ///      Reverts for times before the first entry.
     function holderAsOf(uint256 tokenId, uint64 t) external view returns (address);
 
-    /// @dev 這個答案還會不會被後來的變更改寫。
-    ///      終局規則：firstEntry.effectiveAt <= t < latestEntry.effectiveAt。
-    ///      早於第一筆 entry 的時點回 false，不 revert。
+    /// @dev Whether a later change can still rewrite this answer.
+    ///      Finality rule: firstEntry.effectiveAt <= t < latestEntry.effectiveAt.
+    ///      Returns false, without reverting, for times before the first entry.
     function isFinalAsOf(uint256 tokenId, uint64 t) external view returns (bool);
 
-    /// @dev t 時刻生效的 entry。早於第一筆 entry 的時點 revert。
+    /// @dev The entry in effect at time t. Reverts for times before the first entry.
     function entryAsOf(uint256 tokenId, uint64 t) external view returns (Entry memory);
 
-    /// @dev 此刻有沒有變更在途。一 token 至多一個開放 gap；無 gap 回零值。
+    /// @dev Whether a change is in flight now. At most one open gap per token; zero value when none.
     function openGapOf(uint256 tokenId) external view returns (Gap memory);
 
-    /// @dev 在途 gap 從何時開啟；無 gap 時為零。爭議窗口陰影從這裡起算。
+    /// @dev When the open gap started; zero when none. The dispute-window shading starts here.
     function openedAt(uint256 tokenId) external view returns (uint64);
 }

@@ -2,7 +2,7 @@
 
 Copy into the BUIDL form for the Aevum Builder Challenge #1.
 
-**Name:** Point-in-Time Capital Accounts (時點資本帳)
+**Name:** Point-in-Time Capital Accounts
 
 **Tagline:** Pay private-fund distributions and collect capital calls in tUSD8 from whoever the register confirms as of the record date, not whoever holds the token now. Built on ERC-8415 on QDay.
 

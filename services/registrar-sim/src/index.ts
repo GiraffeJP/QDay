@@ -1,19 +1,19 @@
-// registrar-sim — 行政代理模擬器（doc/overview.md〈參與者〉）。
-// 「名冊在鏈外」的具體化：本服務持 REGISTRAR_KEY、維護記憶體名冊、
-// 簽 attestation，並掛唯讀名冊 HTTP 端點 — relayer 從這裡拉 proof。
+// registrar-sim — fund administrator simulator (doc/overview.md, Participants).
+// It stands for the off-chain register: it holds REGISTRAR_KEY, keeps an in-memory register,
+// signs attestations and serves a read-only register endpoint from which the relayer pulls proofs.
 //
-// 腳手架：路由已立，動作均回 501 未實作。
-// 環境變數：REGISTRAR_KEY（.env，不入庫）、RPC_URL、REGISTRAR_SIM_PORT。
+// Scaffold: routes exist; actions return 501 Not Implemented.
+// Environment: REGISTRAR_KEY (.env, never committed), RPC_URL, REGISTRAR_SIM_PORT.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
 const PORT = Number(process.env.REGISTRAR_SIM_PORT ?? 8787);
 
-/** 動作端點（腳手架階段全部 501）。 */
+/** Action endpoints (all 501 while this is a scaffold). */
 const ACTIONS: Record<string, string> = {
-  "POST /register/ratify": "追認轉讓（選 effectiveAt，簽 attestation）",
-  "POST /register/veto": "否決；deadline 過後由開啟者取消",
-  "POST /register/heartbeat": "送確認心跳（同 holder、更晚 effectiveAt 的 entry）",
-  "POST /register/stop": "停止回應：心跳與追認停擺，head 轉 STALE",
+  "POST /register/ratify": "ratify a transfer (choose effectiveAt, sign the attestation)",
+  "POST /register/veto": "veto; after the deadline the opener cancels",
+  "POST /register/heartbeat": "send a confirmation heartbeat (same holder, later effectiveAt)",
+  "POST /register/stop": "stop responding: heartbeats and ratifications stop, the head turns STALE",
 };
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -28,11 +28,11 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     case "GET /health":
       return send(res, 200, { ok: true });
     case "GET /register/entries":
-      // 唯讀名冊（腳手架：空清單）。relayer 輪詢此端點拉 attestation / proof。
+      // Read-only register (scaffold: empty list). The relayer polls it for attestations and proofs.
       return send(res, 200, { entries: [] });
     default: {
       const todo = ACTIONS[route];
-      if (todo) return send(res, 501, { error: "scaffold: 未實作", route, todo });
+      if (todo) return send(res, 501, { error: "scaffold: not implemented", route, todo });
       return send(res, 404, { error: "not found", route });
     }
   }
@@ -40,13 +40,13 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
 
 server.on("error", (err: NodeJS.ErrnoException) => {
   if (err.code === "EADDRINUSE") {
-    console.error(`[registrar-sim] 端口 ${PORT} 已被占用（用 REGISTRAR_SIM_PORT 改埠）`);
+    console.error(`[registrar-sim] port ${PORT} is in use (set REGISTRAR_SIM_PORT)`);
     process.exit(1);
   }
   throw err;
 });
 
 server.listen(PORT, () => {
-  console.log(`[registrar-sim] http://localhost:${PORT} — 腳手架：路由已立，動作未實作`);
-  console.log("[registrar-sim] TODO: 記憶體名冊、REGISTRAR_KEY 簽 attestation、心跳 cron、停止回應");
+  console.log(`[registrar-sim] http://localhost:${PORT} — scaffold: routes exist, actions not implemented`);
+  console.log("[registrar-sim] TODO: in-memory register, attestation signing with REGISTRAR_KEY, heartbeat cron, stop mode");
 });

@@ -1,4 +1,4 @@
-# 時點資本帳 · Point-in-Time Capital Accounts
+# Point-in-Time Capital Accounts
 
 **ERC-8415 on QDay: pay private-fund distributions and collect capital calls in tUSD8 from whoever the partnership register confirms *as of* the record date, not whoever holds the token right now.**
 

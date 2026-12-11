@@ -1,7 +1,7 @@
-// 產生六個角色的 key 寫入 .env（私鑘永不入庫，.env 已被 gitignore）。
-// 冪等：已有 key 的角色保留不動，只填空缺。用法：pnpm gen:accounts
-// 之後到 Discord faucet 領 tQDAY 與 tUSD8（每個帳號與每個地址各限領一次：
-// 1 tQDAY + 5 tUSD8）。
+// Generates keys for the roles into .env (private keys are never committed; .env is git-ignored).
+// Idempotent: roles that already have a key keep it; only gaps are filled. Usage: pnpm gen:accounts
+// Then claim tQDAY and tUSD8 from the faucet (once per account and per address:
+// 1 tQDAY + 5 tUSD8).
 import { readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -18,9 +18,9 @@ async function main(): Promise<void> {
   if (!existsSync(ENV_PATH)) {
     try {
       await writeFile(ENV_PATH, await readFile(ENV_EXAMPLE, "utf8"), { flag: "wx" });
-      console.log(`.env 不存在，已由 .env.example 建立。`);
+      console.log(`.env did not exist; created it from .env.example.`);
     } catch {
-      // 併發保護；重試讀取
+      // Guard against a concurrent writer; read again
     }
   }
   const lines = (await readFile(ENV_PATH, "utf8")).split("\n");
@@ -30,7 +30,7 @@ async function main(): Promise<void> {
     const idx = lines.findIndex((l) => l.startsWith(prefix));
     const existing = idx >= 0 ? lines[idx].slice(prefix.length).trim() : "";
     if (existing) {
-      console.log(`${role.padEnd(12)} 已有 key，保留`);
+      console.log(`${role.padEnd(12)} key present, kept`);
       continue;
     }
     const key = generatePrivateKey();
@@ -41,7 +41,7 @@ async function main(): Promise<void> {
   }
 
   await writeFile(ENV_PATH, lines.join("\n"));
-  console.log(`\n已寫入 ${ENV_PATH}（不入庫）。下一步：Discord faucet 領取後跑 pnpm fund:wallets 核對。`);
+  console.log(`\nWrote ${ENV_PATH} (not committed). Next: fund the addresses, then run pnpm fund:wallets to check.`);
 }
 
 void main();

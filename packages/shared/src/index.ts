@@ -1,7 +1,7 @@
-// 領域視圖模型與平台限制的共用處理。詞彙對齊 doc/overview.md〈名詞〉。
-// 本包刻意不依賴 viem／ethers：鏈端細節由各消費端接，分段規則只寫一次在這裡。
+// Shared domain view models and platform-limit handling. Terms follow doc/overview.md (Glossary).
+// This package deliberately depends on neither viem nor ethers: consumers bring the chain client, and the batching rule lives here once.
 
-// — 鏈與結算幣（doc/overview.md〈部署與環境〉）—
+// — Chain and settlement token (doc/overview.md, Deployment and environment) —
 export const CHAIN_ID = 44005;
 export const CHAIN_NAME = "QDay Aevum Testnet";
 export const DEFAULT_RPC_URL = "https://rpc-test.qday.info";
@@ -9,42 +9,42 @@ export const EXPLORER_URL = "https://explorer-test.qday.info";
 export const TUSD8_ADDRESS = "0x456569838f1d43009A91ebA4263147Afd7233483";
 export const TUSD8_DECIMALS = 6;
 
-/** eth_getLogs 每次上限（平台限制，分段查詢自行處理）。 */
+/** Block range per eth_getLogs call (platform limit; queries are paged). */
 export const GETLOGS_BLOCK_BATCH = 1000;
 
-// — 徽章與新鮮度（doc/overview.md〈前端〉〈參考〉）—
-/** Timeline 的時點徽章：徽章對應錢的不同處置。 */
+// — Badges and freshness (doc/overview.md, Front end and References) —
+/** Timeline badge for an instant: each badge means the money is handled differently. */
 export type BadgeKind = "FINAL" | "PROVISIONAL" | "STALE";
-/** watchtower 分類；repo 目前仍是舊名（FRESH_FINAL），demo 按現名顯示。 */
+/** Watchtower classes; the repo still uses the old name (FRESH_FINAL) and the demo shows it as is. */
 export type FreshnessKind = "UNKNOWN" | "STALE" | "FRESH_PENDING" | "FRESH_FINAL";
 
-/** demo 定額（配合 faucet 每址 5 tUSD8 上限，單位為最小精度）。 */
+/** Demo amounts (sized to the faucet's 5 tUSD8 per address; in base units). */
 export const DEMO = {
   distributionPerUnit: 100_000n, // 0.10 tUSD8
-  callPerUnit: 250_000n, // 0.25 tUSD8（承諾額的 25%）
+  callPerUnit: 250_000n, // 0.25 tUSD8 (25% of the commitment)
   transferPrice: 600_000n, // 0.60 tUSD8
 } as const;
 
-// — 角色（doc/overview.md〈參與者〉）—
-/** 稽核者免登入，不佔 key。 */
+// — Roles (doc/overview.md, Participants) —
+/** The auditor needs no sign-in and holds no key. */
 export type RoleName = "gp" | "registrar" | "lp-a" | "lp-b" | "relayer";
 export const ROLES: readonly RoleName[] = ["gp", "registrar", "lp-a", "lp-b", "relayer"];
 
-// — 投影視圖模型 —
+// — Projection view models —
 
-/** entry 的視圖模型（只攜帶承諾與定位，名冊內容不上鏈）。 */
+/** View model of an entry (commitment and locator only; register contents stay off chain). */
 export interface ProjectionEntryView {
   tokenId: bigint;
   holder: string;
-  effectiveAt: bigint; // Unix 秒，嚴格遞增
+  effectiveAt: bigint; // Unix seconds, strictly increasing
   supersededAt: bigint | null;
   contentCommitment: string;
   prevCommitment: string;
   locator: string;
-  version: bigint; // binding 版號；第一筆為 1
+  version: bigint; // binding version; the first entry is 1
 }
 
-/** 在途 gap 的視圖模型。 */
+/** View model of an open settlement gap. */
 export interface GapView {
   tokenId: bigint;
   expectedHolder: string;
@@ -53,22 +53,22 @@ export interface GapView {
   deadline: bigint;
 }
 
-/** 分配：以 (tokenId, instant) 為鍵。 */
+/** Distribution, keyed by (tokenId, instant). */
 export interface DistributionView {
   tokenId: bigint;
-  instant: bigint; // record date，Unix 秒
+  instant: bigint; // record date, Unix seconds
   amountPerUnit: bigint;
   claimedBy: string | null;
 }
 
-/** 出資 call：繳款讀 holderAsOf(callInstant)。 */
+/** Capital call: payment reads holderAsOf(callInstant). */
 export interface CallView {
   callInstant: bigint;
   amountPerUnit: bigint;
 }
 
-// — EIP-3009（tUSD8，domain「tUSD8」版本 2；官方無 bundler／paymaster，
-//    收款與付款由無特權 relayer 代付 gas）—
+// — EIP-3009 (tUSD8, domain "tUSD8" version 2; there is no official bundler or paymaster,
+//    so an unprivileged relayer pays gas for collections and payments) —
 
 export interface ReceiveAuthorizationPayload {
   from: `0x${string}`;
@@ -85,11 +85,11 @@ export interface SignedAuthorization extends ReceiveAuthorizationPayload {
   s: `0x${string}`;
 }
 
-// — 分段 getLogs：平台限制的處理只寫一次 —
+// — Paged getLogs: the platform limit is handled once, here —
 
 /**
- * 依 GETLOGS_BLOCK_BATCH 分段取 log，串接全部結果。
- * fetchBatch 由消費端提供（viem／ethers 的 getLogs），本包不綁鏈端。
+ * Fetches logs in GETLOGS_BLOCK_BATCH-sized ranges and concatenates the results.
+ * The consumer supplies fetchBatch (viem or ethers getLogs); this package is client-agnostic.
  */
 export async function getLogsPaged(
   fetchBatch: (fromBlock: bigint, toBlock: bigint) => Promise<readonly unknown[]>,

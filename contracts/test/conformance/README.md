@@ -1,12 +1,10 @@
 # Conformance
 
-ERC8415-Kit 的 conformance suite 跑在本專案的合約上：
+The ERC8415-Kit conformance suite is meant to run against this project's contracts:
 
-- `FundUnit` 實作 `IRegisterProjection`（selector 0x6309e170）
-- `FundSettlement` 實作 `IProjectionSettlement`（selector 0xf4a7d71b）
+- `FundUnit` implements `IRegisterProjection` (selector 0x6309e170)
+- `FundSettlement` implements `IProjectionSettlement` (selector 0xf4a7d71b)
 
-前置：Kit 以 forge dependency pin 進 `contracts/lib/erc8415-kit`
-（見 `foundry.toml` 的說明與 `lib/README.md`）。引入後把 suite 的
-宣告與案例接進本資料夾，`pnpm test` 即納入。
+The Kit is vendored in `contracts/lib/erc8415-kit` (see `contracts/lib/README.md`). Wiring the suite's declarations and cases into this folder makes `pnpm test` pick them up.
 
-狀態：腳手架佔位，Kit pin 後展開。
+Status: placeholder; running the suite in CI is on the roadmap.

@@ -1,18 +1,16 @@
 # registrar-sim
 
-行政代理模擬器（demo 中「名冊在鏈外」的具體化）。持 `REGISTRAR_KEY`（.env，
-不入庫），維護記憶體名冊、簽 attestation、發心跳，並掛唯讀名冊端點供
-relayer 拉 proof。
+Fund administrator simulator: the demo's stand-in for the off-chain register. It holds `REGISTRAR_KEY` (in `.env`, never committed), keeps an in-memory register, signs attestations, sends heartbeats, and serves a read-only register endpoint from which the relayer pulls proofs.
 
-| 端點 | 用途 |
+| Endpoint | Purpose |
 | --- | --- |
-| `GET /health` | 存活檢查 |
-| `GET /register/entries` | 唯讀名冊：entry 與 attestation，relayer 從這裡拉 proof |
-| `POST /register/ratify` | 追認轉讓（選 effectiveAt），簽 attestation |
-| `POST /register/veto` | 否決；deadline 過後由開啟者取消 |
-| `POST /register/heartbeat` | 送確認心跳（同 holder、更晚 effectiveAt 的 entry） |
-| `POST /register/stop` | 停止回應：心跳與追認停擺，head 轉 `STALE`，池子轉爭議路徑 |
+| `GET /health` | Liveness check |
+| `GET /register/entries` | Read-only register: entries and attestations; the relayer pulls proofs here |
+| `POST /register/ratify` | Ratify a transfer (choose `effectiveAt`) and sign the attestation |
+| `POST /register/veto` | Veto; after the deadline the opener cancels |
+| `POST /register/heartbeat` | Send a confirmation heartbeat (same holder, later `effectiveAt`) |
+| `POST /register/stop` | Stop responding: heartbeats and ratifications stop, the head turns `STALE`, pools move to the dispute path |
 
-環境變數：`REGISTRAR_KEY`、`RPC_URL`、`REGISTRAR_SIM_PORT`（預設 8787）。
+Environment: `REGISTRAR_KEY`, `RPC_URL`, `REGISTRAR_SIM_PORT` (default 8787).
 
-狀態：腳手架。路由已立，動作端點均回 501。
+Status: scaffold. The routes exist and the action endpoints return 501; in the live demo, `scripts/scenario.ts` signs the administrator's attestations directly.

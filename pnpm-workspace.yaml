@@ -4,6 +4,6 @@ packages:
   - packages/*
   - scripts
 
-# 允許執行 build script 的依賴（vite 的 esbuild postinstall）
+# Dependencies allowed to run build scripts (esbuild's postinstall, used by vite)
 allowBuilds:
   esbuild: true

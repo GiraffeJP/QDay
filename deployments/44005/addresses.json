@@ -2,7 +2,7 @@
   "chainId": 44005,
   "deployedAt": null,
   "commit": null,
-  "note": "腳手架佔位；合約實作並部署後由 scripts/deploy.ts 填入。瀏覽器無法驗證合約原始碼，本檔入庫作為部署證據。",
+  "note": "Placeholder: scripts/deploy.ts fills this in when the contracts are deployed to Aevum. The Aevum explorer cannot verify sources, so this file is committed as deployment evidence.",
   "contracts": {
     "FundUnit": null,
     "FundSettlement": null,

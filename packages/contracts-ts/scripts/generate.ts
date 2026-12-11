@@ -1,6 +1,6 @@
-// 生成物產生器：contracts/out（forge build 的 artifacts）→ src/abis/<Contract>.json + src/index.ts。
-// TS 端唯一真相來源，不手抄 ABI。用法：pnpm --filter @fund/contracts-ts generate
-//（根任務 build / build:contracts 內含）。
+// Generator: contracts/out (forge build artifacts) -> src/abis/<Contract>.json + src/index.ts.
+// The single source of ABIs for TypeScript; never copy ABIs by hand. Usage: pnpm --filter @fund/contracts-ts generate
+// (included in the root build / build:contracts tasks).
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,9 +12,9 @@ const CONTRACTS_SRC = join(here, "..", "..", "..", "contracts", "src");
 const SRC_DIR = join(here, "..", "src");
 
 const HEADER =
-  "// 生成物 — 由 `pnpm --filter @fund/contracts-ts generate` 重產，不手改。\n";
+  "// Generated — regenerate with `pnpm --filter @fund/contracts-ts generate`; do not edit by hand.\n";
 
-/** 只取 contracts/src 底下原始檔的 artifact（排除 forge-std、script、test）。 */
+/** Only artifacts of sources under contracts/src (excludes forge-std, script and test). */
 async function listSrcFiles(rel = "", acc: Set<string> = new Set()): Promise<Set<string>> {
   const entries = await readdir(join(CONTRACTS_SRC, rel), { withFileTypes: true });
   for (const e of entries) {
@@ -30,7 +30,7 @@ async function main(): Promise<void> {
 
   if (!existsSync(CONTRACTS_OUT)) {
     await writeFile(join(SRC_DIR, "index.ts"), HEADER + "export const abis = {} as const;\n");
-    console.warn("[contracts-ts] 找不到 contracts/out（forge 未安裝或尚未 build）；寫入空 index。");
+    console.warn("[contracts-ts] contracts/out not found (forge missing or not built yet); writing an empty index.");
     return;
   }
 
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   const imports = names.map((n) => `import ${n} from "./abis/${n}.json";\n`).join("");
   const map = `export const abis = {\n${names.map((n) => `  ${n},`).join("\n")}\n} as const;\n`;
   await writeFile(join(SRC_DIR, "index.ts"), HEADER + imports + "\n" + map);
-  console.log(`[contracts-ts] 產出 ${names.length} 個 ABI：${names.join(", ") || "（無）"}`);
+  console.log(`[contracts-ts] wrote ${names.length} ABIs: ${names.join(", ") || "(none)"}`);
 }
 
 void main();

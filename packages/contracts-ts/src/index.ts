@@ -1,4 +1,4 @@
-// 生成物 — 由 `pnpm --filter @fund/contracts-ts generate` 重產，不手改。
+// Generated — regenerate with `pnpm --filter @fund/contracts-ts generate`; do not edit by hand.
 import AsOfTreasury from "./abis/AsOfTreasury.json";
 import ISettlementToken from "./abis/ISettlementToken.json";
 import FundSettlement from "./abis/FundSettlement.json";
