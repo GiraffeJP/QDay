@@ -69,7 +69,7 @@ Full diagrams (components, roles, sequence, badge states) are in [`doc/architect
 | Settlement token | PYUSD [`0xCaC524BcA292aaade2DF8A05cC58F0a65B1B3bB9`](https://sepolia.etherscan.io/address/0xCaC524BcA292aaade2DF8A05cC58F0a65B1B3bB9) (EIP-3009, 6 decimals; EIP-712 domain "PayPal USD" v1) |
 
 <!-- deployment:start -->
-Contract addresses, commit and transaction hashes are written by `pnpm run deploy` and `pnpm demo` to [`deployments/11155111/`](deployments/11155111/).
+**Status: live deployment evidence pending.** Contract addresses, Sourcify links, the commit and every demo transaction hash will be added here and under `deployments/11155111/` (written by `pnpm run deploy` and `pnpm demo`). The full ten-step flow has already been run end to end against a Sepolia fork using the real PYUSD contract, and on a local anvil chain; CI runs the Foundry tests on every push.
 <!-- deployment:end -->
 
 ### QDay Aevum testnet (target network)

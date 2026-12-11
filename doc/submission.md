@@ -1,6 +1,6 @@
 # DoraHacks submission text
 
-Copy into the BUIDL form for the Aevum Builder Challenge #1. Fill the links marked ⟨…⟩.
+Copy into the BUIDL form for the Aevum Builder Challenge #1.
 
 **Name:** Point-in-Time Capital Accounts (時點資本帳)
 
@@ -8,11 +8,9 @@ Copy into the BUIDL form for the Aevum Builder Challenge #1. Fill the links mark
 
 **Links**
 - GitHub: https://github.com/GiraffeJP/QDay
-- Live deployment evidence (Sepolia, PYUSD): https://github.com/GiraffeJP/QDay/tree/main/deployments/11155111
-- Explorer: https://sepolia.etherscan.io/address/⟨AsOfTreasury address⟩
-- Verified sources: https://repo.sourcify.dev/11155111/⟨AsOfTreasury address⟩
+- Live deployment (Sepolia, PYUSD): https://github.com/GiraffeJP/QDay#live-deployment (addresses, Sourcify links and transaction hashes are added there)
+- Architecture and diagrams: https://github.com/GiraffeJP/QDay/blob/main/doc/architecture.md
 - Docker: `docker compose up --build` (see README)
-- Demo video: ⟨link, if recorded⟩
 
 **Deployment note**
 Tested on Sepolia: the live demo runs on the Ethereum Sepolia testnet with PYUSD standing in for tUSD8. PYUSD has the same EIP-3009 `receiveWithAuthorization` interface and 6 decimals as tUSD8, so the contracts and scripts are unchanged, and deploying to the Aevum testnet is the same two commands with the default chain ID 44005.
@@ -31,7 +29,7 @@ The fund unit is an ERC-721 that also implements ERC-8415's register projection:
 **Architecture**
 FundUnit (ERC-721 + IRegisterProjection) · FundSettlement (ERC8415-Kit ProjectionSettlement, sole writer, administrator-only gaps, 2-day deadlines) · RegistrarAttestation (EIP-191 proof verifier) · AsOfTreasury (pools and calls in tUSD8) · relayer service · Vite/React app (Fund Console, LP Portal, Registrar Adapter, Timeline). Diagrams: `doc/architecture.md`.
 
-**Core workflow (all on chain, hashes in `deployments/11155111/tx-hashes.md`)**
+**Core workflow (`pnpm demo`, one transaction per step, hashes recorded in `deployments/<chainId>/tx-hashes.md`)**
 Issue unit to LP-A → LP-A transfers to LP-B (ownerOf moves, register does not) → only the administrator can open the settlement gap (seller, GP, buyer, relayer refused) → GP declares distribution and capital call → claims refused while provisional → relayer submits the administrator's attestation, both instants become final → LP-B refused, LP-A claims → LP-A pays the call gaslessly, charging LP-B refused → heartbeat entry, receipts re-read unchanged.
 
 **Safety**
