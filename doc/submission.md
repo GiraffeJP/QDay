@@ -6,11 +6,14 @@ Copy into the BUIDL form for the Aevum Builder Challenge #1.
 
 **Tagline:** Pay private-fund distributions and collect capital calls in tUSD8 from whoever the register confirms as of the record date, not whoever holds the token now. Built on ERC-8415 on QDay.
 
+**Team:** Michael Yip & Austin Cao · Contact: GitHub [@GiraffeJP](https://github.com/GiraffeJP)
+
 **Links**
 - GitHub: https://github.com/GiraffeJP/QDay
 - Live deployment (Sepolia, PYUSD): https://github.com/GiraffeJP/QDay#live-deployment (addresses, Sourcify links and transaction hashes are added there)
 - Architecture and diagrams: https://github.com/GiraffeJP/QDay/blob/main/doc/architecture.md
 - Docker: `docker compose up --build` (see README)
+- Demo video: https://github.com/GiraffeJP/QDay/blob/main/doc/demo.md
 
 **Deployment note**
 Tested on Sepolia: the live demo runs on the Ethereum Sepolia testnet with PYUSD standing in for tUSD8. PYUSD has the same EIP-3009 `receiveWithAuthorization` interface and 6 decimals as tUSD8, so the contracts and scripts are unchanged, and deploying to the Aevum testnet is the same two commands with the default chain ID 44005.
