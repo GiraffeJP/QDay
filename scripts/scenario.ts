@@ -293,7 +293,7 @@ function report(): void {
   const header = IS_TESTNET
     ? "Key transactions on the QDay Aevum Testnet (chain ID 44005). The explorer cannot verify contract sources yet, so this file, `addresses.json` and `commit.txt` are the evidence."
     : CHAIN_ID === 11155111
-      ? `Rehearsal on Sepolia (chain ID 11155111) with ${SYMBOL} standing in for tUSD8. The submission deployment is on the Aevum testnet (deployments/44005/).`
+      ? `Live demo on Sepolia (chain ID 11155111) with ${SYMBOL} standing in for tUSD8. Contracts are verified on Sourcify; the same scripts target the Aevum testnet (deployments/44005/).`
       : `Local rehearsal on chain ${CHAIN_ID} (not the testnet).`;
   const lines = [
     "# Demo transactions",

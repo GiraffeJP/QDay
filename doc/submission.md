@@ -10,7 +10,9 @@ Copy into the BUIDL form for the Aevum Builder Challenge #1.
 
 **Links**
 - GitHub: https://github.com/GiraffeJP/QDay
-- Live deployment (Sepolia, PYUSD): https://github.com/GiraffeJP/QDay#live-deployment (addresses, Sourcify links and transaction hashes are added there)
+- Live deployment (Sepolia, PYUSD): https://github.com/GiraffeJP/QDay#live-deployment
+- Transactions: https://github.com/GiraffeJP/QDay/blob/main/deployments/11155111/tx-hashes.md
+- AsOfTreasury: https://sepolia.etherscan.io/address/0x3c158ac1dac95f2695ba1ceade894f075144def5 (verified: https://repo.sourcify.dev/11155111/0x3c158ac1dac95f2695ba1ceade894f075144def5)
 - Architecture and diagrams: https://github.com/GiraffeJP/QDay/blob/main/doc/architecture.md
 - Docker: `docker compose up --build` (see README)
 - Demo video: https://github.com/GiraffeJP/QDay/blob/main/doc/demo.md
@@ -32,7 +34,7 @@ The fund unit is an ERC-721 that also implements ERC-8415's register projection:
 **Architecture**
 FundUnit (ERC-721 + IRegisterProjection) · FundSettlement (ERC8415-Kit ProjectionSettlement, sole writer, administrator-only gaps, 2-day deadlines) · RegistrarAttestation (EIP-191 proof verifier) · AsOfTreasury (pools and calls in tUSD8) · relayer service · Vite/React app (Fund Console, LP Portal, Registrar Adapter, Timeline). Diagrams: `doc/architecture.md`.
 
-**Core workflow (`pnpm demo`, one transaction per step, hashes recorded in `deployments/<chainId>/tx-hashes.md`)**
+**Core workflow (all on chain on Sepolia, hashes in `deployments/11155111/tx-hashes.md`)**
 Issue unit to LP-A → LP-A transfers to LP-B (ownerOf moves, register does not) → only the administrator can open the settlement gap (seller, GP, buyer, relayer refused) → GP declares distribution and capital call → claims refused while provisional → relayer submits the administrator's attestation, both instants become final → LP-B refused, LP-A claims → LP-A pays the call gaslessly, charging LP-B refused → heartbeat entry, receipts re-read unchanged.
 
 **Safety**

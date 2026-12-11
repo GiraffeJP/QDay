@@ -69,7 +69,20 @@ Full diagrams (components, roles, sequence, badge states) are in [`doc/architect
 | Settlement token | PYUSD [`0xCaC524BcA292aaade2DF8A05cC58F0a65B1B3bB9`](https://sepolia.etherscan.io/address/0xCaC524BcA292aaade2DF8A05cC58F0a65B1B3bB9) (EIP-3009, 6 decimals; EIP-712 domain "PayPal USD" v1) |
 
 <!-- deployment:start -->
-**Status: live deployment evidence pending.** Contract addresses, Sourcify links, the commit and every demo transaction hash will be added here and under `deployments/11155111/` (written by `pnpm run deploy` and `pnpm demo`). The full ten-step flow has already been run end to end against a Sepolia fork using the real PYUSD contract, and on a local anvil chain; CI runs the Foundry tests on every push.
+Deployed 2026-12-11 from commit [`a962f46`](https://github.com/GiraffeJP/QDay/commit/a962f466054829d081f091870fb14f9627c8f432); all four sources verified on Sourcify (exact match).
+
+| Contract | Address | Deployment | Sourcify |
+| --- | --- | --- | --- |
+| FundUnit | [`0xc5b32f1242bf0493d8cedf390e0a3fe2eb87385c`](https://sepolia.etherscan.io/address/0xc5b32f1242bf0493d8cedf390e0a3fe2eb87385c) | [deploy tx](https://sepolia.etherscan.io/tx/0x8dc303764de7ccef5eb1526e1c9229d99d5793bc3ecce28b9806c1b0a4abd3e0) | [exact match](https://repo.sourcify.dev/11155111/0xc5b32f1242bf0493d8cedf390e0a3fe2eb87385c) |
+| FundSettlement | [`0x33deef32dfbbc61c0e5d773f646abfbf90c86c46`](https://sepolia.etherscan.io/address/0x33deef32dfbbc61c0e5d773f646abfbf90c86c46) | [deploy tx](https://sepolia.etherscan.io/tx/0x395ad0ea02c2b356662fd6db2a247e1fbdcef134dd4c134fd46ac8d4c6b7a784) | [exact match](https://repo.sourcify.dev/11155111/0x33deef32dfbbc61c0e5d773f646abfbf90c86c46) |
+| AsOfTreasury | [`0x3c158ac1dac95f2695ba1ceade894f075144def5`](https://sepolia.etherscan.io/address/0x3c158ac1dac95f2695ba1ceade894f075144def5) | [deploy tx](https://sepolia.etherscan.io/tx/0xb4d5835b595d96c6dd079bef558fd414bcc702d161dee0285ed4dcc54798cfe4) | [exact match](https://repo.sourcify.dev/11155111/0x3c158ac1dac95f2695ba1ceade894f075144def5) |
+| RegistrarAttestation | [`0x545e357a065fd28d9fd6151d512012f17837899b`](https://sepolia.etherscan.io/address/0x545e357a065fd28d9fd6151d512012f17837899b) | [deploy tx](https://sepolia.etherscan.io/tx/0xe24cee34abfad5b970263e996220b653f6e23424683411a4aa63001b2f818a7c) | [exact match](https://repo.sourcify.dev/11155111/0x545e357a065fd28d9fd6151d512012f17837899b) |
+
+**Demo run (unit #2):** all ten steps passed on chain; every transaction and `eth_call` refusal is listed in [`deployments/11155111/tx-hashes.md`](deployments/11155111/tx-hashes.md). Net PYUSD: LP-A −0.15 (received the 0.10 distribution, paid the 0.25 call), LP-B 0, GP +0.15. Recording: [`doc/demo.md`](doc/demo.md).
+
+Key transactions: [administrator opens the gap](https://sepolia.etherscan.io/tx/0xe6ee2fd79659e8a5b5075333bf3c0a72c0c9aff942641a211f6189f617d2b45e) · [relayer finalizes E2](https://sepolia.etherscan.io/tx/0x0f4fe40f38bc4e4a424507cc5c6715e5df673f2856131da57501f868b565fe77) · [LP-A claims](https://sepolia.etherscan.io/tx/0xaa3448f1aaedef1d8021c508698e4d051804b66de91883db0e624d31021b96a6) · [LP-A pays the call gaslessly](https://sepolia.etherscan.io/tx/0xe0442cedb7b6b4fa5affcaffef17d8b85c83954c50804c7894244a3739bfde4d)
+
+A first run (unit #1) stopped at step 5 when the load-balanced public RPC answered from a node one block behind; its log is in [`attempt-1.log`](deployments/11155111/attempt-1.log). The scripts now keep a time margin on public chains, and the second run completed.
 <!-- deployment:end -->
 
 ### QDay Aevum testnet (target network)
