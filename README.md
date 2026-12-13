@@ -222,4 +222,4 @@ Michael Yip & Austin Cao · contact: GitHub [@GiraffeJP](https://github.com/Gira
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). The ERC-8415 kit vendored under `contracts/lib/erc8415-kit` is CC0-1.0 under its own LICENSE.
+[CC0 1.0 Universal](LICENSE). The vendored ERC8415-Kit is also CC0 (`contracts/lib/erc8415-kit/LICENSE`); individual Solidity files keep their `SPDX-License-Identifier` headers, which are left unchanged so the sources stay identical to the deployed contracts.
