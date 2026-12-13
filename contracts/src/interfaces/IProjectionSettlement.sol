@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
 /// @title IProjectionSettlement — ERC-8415 settlement interface (selector 0xf4a7d71b)

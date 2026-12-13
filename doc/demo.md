@@ -2,7 +2,7 @@
 
 [**▶ Watch the recording (MP4, 66 s)**](https://github.com/GiraffeJP/QDay/raw/main/doc/media/demo-sepolia.mp4)
 
-Recorded from a rehearsal run on Ethereum Sepolia on 2026-12-11 (PYUSD standing in for tUSD8). The four contracts in that run are built from the same sources as the [live Aevum deployment](../README.md#live-deployment); the run was driven by an earlier version of the demo script, so its step list differs slightly from today's `pnpm demo`. It shows:
+Recorded from a rehearsal run on Ethereum Sepolia on 2026-12-11 (PYUSD standing in for tUSD8). The four contracts in that run have the same code as the [live Aevum deployment](../README.md#live-deployment); the run was driven by an earlier version of the demo script, so its step list differs slightly from today's `pnpm demo`. It shows:
 
 1. The four deployed contracts, each verified on Sourcify (exact match).
 2. A replay of the real `pnpm demo` output, line by line: every row is one Sepolia transaction or one `eth_call` refusal. The full table with Etherscan links is [`deployments/11155111/tx-hashes.md`](../deployments/11155111/tx-hashes.md).

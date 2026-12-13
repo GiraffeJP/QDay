@@ -94,7 +94,7 @@ Explorer: <https://explorer-test.qday.info> · RPC: `https://rpc-test.qday.info`
 
 ### Sepolia rehearsal
 
-The same four contracts (identical sources) were also deployed and run on Ethereum Sepolia, with PYUSD standing in for tUSD8 (same EIP-3009 interface, 6 decimals). There the sources are verified on Sourcify, and the run is the one shown in the [demo video](doc/demo.md). That run was driven by an earlier version of the demo script; the evidence is in [`deployments/11155111/`](deployments/11155111).
+The same four contracts were also deployed and run on Ethereum Sepolia, with PYUSD standing in for tUSD8 (same EIP-3009 interface, 6 decimals). There the sources are verified on Sourcify, and the run is the one shown in the [demo video](doc/demo.md). That run was driven by an earlier version of the demo script; the evidence is in [`deployments/11155111/`](deployments/11155111).
 
 | Contract | Sepolia address (Sourcify exact match) |
 | --- | --- |
@@ -222,4 +222,4 @@ Michael Yip & Austin Cao · contact: GitHub [@GiraffeJP](https://github.com/Gira
 
 ## License
 
-[CC0 1.0 Universal](LICENSE). The vendored ERC8415-Kit is also CC0 (`contracts/lib/erc8415-kit/LICENSE`); individual Solidity files keep their `SPDX-License-Identifier` headers, which are left unchanged so the sources stay identical to the deployed contracts.
+[CC0 1.0 Universal](LICENSE). The vendored ERC8415-Kit is also CC0 (`contracts/lib/erc8415-kit/LICENSE`); every Solidity file in this repository carries `SPDX-License-Identifier: CC0-1.0`. The contracts on Aevum and Sepolia were compiled before the SPDX lines were switched from MIT to CC0-1.0; that comment is the only source difference, so their code is the same but the compiler's metadata hash differs from a fresh build.
