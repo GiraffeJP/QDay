@@ -4,7 +4,7 @@
 QDay/
 ├── README.md                    # Submission entry point: problem, architecture, live deployment, reproduction steps
 ├── .env.example                 # Public values (RPC, token addresses); private keys are never committed
-├── package.json                 # Root tasks: build / test / gen:accounts / deploy / demo / up
+├── package.json                 # Root tasks: build / test / gen:accounts / deploy / seed / demo / demo:app / dry-run / up
 ├── pnpm-workspace.yaml          # TypeScript workspace members
 ├── compose.yaml                 # app + registrar-sim + relayer as one stack
 ├── hackathon.md                 # Challenge information
@@ -25,10 +25,10 @@ QDay/
 │   │   ├── WatchtowerFreshnessLayer.sol   # Roadmap: freshness layer (not deployed)
 │   │   └── interfaces/          # Early drafts of the standard interfaces; deployed code uses the Kit's
 │   ├── test/
-│   │   ├── unit/                # Gap open/close, deadline and veto, the permission calls, cashflows
+│   │   ├── unit/                # Gap lifecycle and authority, end-to-end cashflows, treasury refusal paths
 │   │   ├── invariant/           # Append-only, strictly increasing effectiveAt, finality rule, one open gap
-│   │   ├── conformance/         # Kit conformance suite (roadmap)
-│   │   └── mocks/               # MockTUSD8 for local runs
+│   │   ├── conformance/         # Interface ids, ERC-721 / ERC-165, unit ↔ settlement wiring
+│   │   └── mocks/               # MockTUSD8 for local dry runs
 │   └── lib/
 │       ├── erc8415-kit/         # ERC8415-Kit, vendored at a pinned commit (the standard is a draft)
 │       └── forge-std/
@@ -37,7 +37,7 @@ QDay/
 │   └── shared/                  # Domain view models, paged getLogs, EIP-3009 types
 ├── app/                         # Vite + React SPA, four screens
 │   ├── index.html
-│   ├── Dockerfile, nginx.conf
+│   ├── Dockerfile
 │   ├── vite.config.ts
 │   └── src/
 │       ├── main.tsx
@@ -48,21 +48,22 @@ QDay/
 │       │   ├── registrar/       # Registrar Adapter (simulator controls)
 │       │   └── timeline/        # Timeline (no sign-in, auditor)
 │       ├── components/          # Shared across screens: Badge
-│       └── lib/                 # Chain access, network profiles, roles, registrar-sim base URL
+│       └── lib/                 # Chain access, click-through demo chain (demo.ts), contract error names, roles
 ├── services/                    # Two headless services, the two non-human roles
 │   ├── registrar-sim/           # Fund administrator simulator: attestations, heartbeats, stop mode;
-│   │                            #   serves a read-only "register" endpoint for the relayer (scaffold)
-│   └── relayer/                 # Unprivileged: relays EIP-3009 capital-call payments; own key, no admin endpoints
+│   │                            #   serves a read-only "register" endpoint for the relayer
+│   └── relayer/                 # Unprivileged: relays finalizeSettlement and EIP-3009 payments; own key, no admin endpoints
 ├── scripts/
 │   ├── gen-accounts.ts          # Generates the role keys and addresses into .env (never committed)
 │   ├── fund-wallets.ts          # Prints each role's balances against the faucet allowance
-│   ├── deploy.ts                # Deploys the contracts and writes deployments/<chainId>/
+│   ├── deploy.ts                # Deploys the contracts and writes deployments/44005/
+│   ├── seed.ts                  # Mints units #1–#4 to LP-A and submits each first register entry
 │   ├── scenario.ts              # Demo driver: runs the overview's sequence step by step, records every tx hash
-│   ├── verify-sourcify.sh       # Verifies the deployed sources on Sourcify
-│   └── lib/chain.ts             # Network profiles, nonce ledger, bounded RPC calls
+│   ├── dry-run.sh               # deploy → seed → demo on anvil with a mock tUSD8, then restores state
+│   └── verify-sourcify.sh       # Verifies deployed sources on Sourcify (used for the Sepolia rehearsal)
 └── deployments/
-    ├── 11155111/                # Sepolia live demo: addresses.json, commit.txt, tx-hashes.md, scenario-run.json
-    └── 44005/                   # Aevum: same files once deployed
+    ├── 44005/                   # Aevum live deployment: addresses.json, commit.txt, tx-hashes.md
+    └── 11155111/                # Sepolia rehearsal of the same contracts, Sourcify-verified, with the demo recording's run
 ```
 
 ## app/src/pages in detail
@@ -83,7 +84,7 @@ app/src/pages/
 │   └── ReceiptCompare.tsx       # Two receipts side by side: holderAsOf versus ownerOf
 ├── registrar/
 │   ├── RegistrarPage.tsx        # Ratify / veto, choose effectiveAt, heartbeat, stop responding
-│   └── RatifyVetoPanel.tsx
+│   └── RatifyVetoPanel.tsx      # The ratify / veto / heartbeat / stop / resume actions
 └── timeline/
     ├── TimelinePage.tsx         # No sign-in
     ├── ChainClock.tsx           # The chain's clock, in seconds
@@ -100,7 +101,7 @@ Top level. The README is the reviewer's first stop and must stand on its own: th
 
 `doc/`. Design documents. `overview.md` is the source; `architecture.md` adds the diagrams the judging asks for; `demo-script.md` expands the overview's three-minute pacing into a storyboard. When the implementation departs from the documents, change one or the other; never leave a silent difference.
 
-`contracts/`. Foundry project; the contracts match the overview's contract table. The deployed contracts import the standard interfaces from the vendored Kit, whose selectors must not change. Each test layer has its own target: `unit/` covers behavioural promises, `invariant/` the projection invariants, and `conformance/` is reserved for the Kit's suite proving `FundUnit` and `FundSettlement` conform to the standard.
+`contracts/`. Foundry project; the contracts match the overview's contract table. The deployed contracts import the standard interfaces from the vendored Kit, whose selectors must not change. Each test layer has its own target: `unit/` covers behavioural promises, `invariant/` the projection invariants, and `conformance/` checks the documented interface ids and the unit ↔ settlement wiring (the Kit's full suite is not vendored yet).
 
 `packages/`. `contracts-ts` is generated and never edited by hand; the root tasks regenerate it. `shared` handles the platform limits once: paged `eth_getLogs` and EIP-3009 types, plus the domain view models (entry, gap, badge rules). The app and the services both use it.
 
@@ -108,9 +109,9 @@ Top level. The README is the reviewer's first stop and must stand on its own: th
 
 `services/`. Two processes; the folder boundary is the permission boundary. `registrar-sim` holds the administrator's key: it signs attestations, sends confirming entries (heartbeats) on a schedule, can be told to stop responding, and serves a read-only "register" endpoint so the register really is off chain; "stop responding" is the demo's `STALE` segment. `relayer` holds an unprivileged key and relays EIP-3009 authorizations, paying gas; it has no admin endpoints, so code review can confirm that anyone may submit and that submitting grants no rights.
 
-`scripts/`. `gen-accounts.ts` generates the role keys; `fund-wallets.ts` checks balances against the faucet allowance (5 tUSD8 and 1 tQDAY per address); `deploy.ts` deploys and records the evidence; `scenario.ts` drives the whole demo in the overview's order and prints every transaction hash with its explorer link.
+`scripts/`. `gen-accounts.ts` generates the role keys; `fund-wallets.ts` checks balances against the faucet allowance (5 tUSD8 and 1 tQDAY per address); `deploy.ts` deploys and records the evidence; `seed.ts` issues the units and the first register entries; `scenario.ts` drives the whole demo in the overview's order and prints every transaction hash with its explorer link; `dry-run.sh` repeats the pipeline on anvil without spending testnet funds.
 
-`deployments/`. Deployment evidence is committed: `addresses.json` (addresses, registerId, profile parameters such as settlementPeriod and the look-ahead limit), `commit.txt`, and `tx-hashes.md`. On Sepolia the sources are also verified on Sourcify; the Aevum explorer cannot verify sources yet, so there these files are the evidence. The README's address table refers to them.
+`deployments/`. Deployment evidence is committed: `addresses.json` (addresses, registerId, profile parameters such as settlementPeriod and the look-ahead limit), `commit.txt`, and `tx-hashes.md`. The Aevum explorer cannot verify sources yet, so on Aevum these files are the evidence; the Sepolia rehearsal of the same contracts is also verified on Sourcify. The README's address table refers to them.
 
 ## Where the design terms live
 
@@ -122,9 +123,9 @@ Top level. The README is the reviewer's first stop and must stand on its own: th
 | The four screens | `app/src/pages/{console,portal,registrar,timeline}/` |
 | The roles | `app` (GP, LP-A, LP-B, auditor), `services/registrar-sim` (administrator), `services/relayer` (relayer) |
 | The register is off chain and lags | The read-only register endpoint of `services/registrar-sim` |
-| Heartbeat | `services/registrar-sim` schedule; `scenario.ts` step 10 |
+| Heartbeat | `services/registrar-sim` heartbeat endpoint; `scenario.ts` stage 7 of 8 |
 | Stop responding → `STALE` | The stop command of `services/registrar-sim` |
-| Comparison mode's two receipts | `app/src/pages/portal/ReceiptCompare.tsx`; `scenario.ts` step 9 |
+| Comparison mode's two receipts | `app/src/pages/portal/ReceiptCompare.tsx`; `scenario.ts` stage 8 of 8 |
 | Profile parameters (settlementPeriod, look-ahead limit) | Set by `scripts/deploy.ts`, recorded in `deployments/<chainId>/addresses.json` |
 | Funding within the faucet allowance | `scripts/fund-wallets.ts` |
 | Deployment addresses, commit, transaction hashes | `deployments/<chainId>/` and the README |
@@ -134,12 +135,13 @@ Top level. The README is the reviewer's first stop and must stand on its own: th
 ```text
 pnpm build:contracts && pnpm test
   → pnpm gen:accounts → fund the GP address
-  → pnpm run deploy          (writes deployments/<chainId>/)
+  → pnpm run deploy          (writes deployments/44005/)
+  → pnpm seed                (units #1–#4 and their first register entries)
   → pnpm demo                (writes tx-hashes.md)
   → docker compose up --build (app + registrar-sim + relayer)
 ```
 
-Every step's output (addresses, hashes) lands in `deployments/<chainId>/`; the README refers to the same path, and the hashes in the demo video match `tx-hashes.md`.
+Every step's output (addresses, hashes) lands in `deployments/44005/`, and the README refers to the same path. `pnpm dry-run` runs the same path on anvil, and `pnpm demo:app` is a click-through version with no network.
 
 ## Naming and settled choices
 

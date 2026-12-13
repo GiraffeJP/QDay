@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { abis } from "@fund/contracts-ts";
-import { TUSD8_DECIMALS } from "@fund/shared";
-import { BaseError, parseUnits, type Abi, type Hash } from "viem";
-import { connectWallet, publicClient, readTreasuryAddress, NETWORK } from "../../lib/chain";
+import { EXPLORER_URL, TUSD8_DECIMALS } from "@fund/shared";
+import { parseUnits, type Abi, type Hash } from "viem";
+import { describeError } from "../../lib/errors";
+import { DEMO_MODE } from "../../lib/chain";
+import { demoDefaults } from "../../lib/demo";
+import { connectWallet, publicClient, readTreasuryAddress } from "../../lib/chain";
 
 export function DeclareCapitalCall() {
   const [pending, setPending] = useState(false);
@@ -31,7 +34,7 @@ export function DeclareCapitalCall() {
       if (receipt.status !== "success") throw new Error(`Transaction reverted: ${hash}`);
       setConfirmed(hash);
     } catch (failure) {
-      setError(failure instanceof BaseError ? failure.shortMessage : String(failure));
+      setError(describeError(failure));
     } finally {
       setPending(false);
     }
@@ -40,11 +43,11 @@ export function DeclareCapitalCall() {
   return (
     <form className="panel" onSubmit={(event) => void declare(event)}>
       <h2>Declare capital call</h2>
-      <label>Call time (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" required /></label>{" "}
-      <label>{NETWORK.tokenSymbol} per unit <input name="amount" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" defaultValue="0.25" required /></label>{" "}
+      <label>Call time (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" defaultValue={DEMO_MODE ? demoDefaults.callInstant : undefined} required /></label>{" "}
+      <label>tUSD8 per unit <input name="amount" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" defaultValue="0.25" required /></label>{" "}
       <button disabled={pending}>{pending ? "Waiting for confirmation…" : "Declare call"}</button>
       {error && <p role="alert">{error}</p>}
-      {confirmed && <p role="status"><a href={`${NETWORK.explorer}/tx/${confirmed}`}>View confirmed call</a></p>}
+      {confirmed && <p role="status"><a href={`${EXPLORER_URL}/tx/${confirmed}`}>View confirmed call</a></p>}
     </form>
   );
 }

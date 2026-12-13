@@ -12,12 +12,13 @@ dist/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+cache/
 
 # Other
 *.log
 .DS_Store
 
-# Local nonce ledger (RPC fallback) and local rehearsals
+# Local nonce ledger and local rehearsals
 .nonces.*.json
 deployments/31337/
 .env.local

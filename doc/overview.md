@@ -2,7 +2,7 @@
 
 This is the design document for an ERC-8415 application. Its idea is to settle private-fund distributions and capital calls by the holder the register confirms at a point in time, in tUSD8.
 
-Status: design document. The contracts, deployment and demo scripts are implemented; the system architecture is in `architecture.md`, and the deployment evidence in `deployments/11155111/` (Sepolia) and `deployments/44005/` (Aevum).
+Status: design document. The contracts, services, deployment and demo scripts are implemented; the system architecture is in `architecture.md`, the live Aevum deployment evidence is in `deployments/44005/`, and an earlier rehearsal of the same contracts on Sepolia is in `deployments/11155111/`.
 
 ## Background
 
@@ -126,7 +126,7 @@ The Kit's `RegisterProjection` is a separate contract keyed by tokenId and not t
 | Settlement token | tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`, 6 decimals, EIP-712 domain `tUSD8` version 2, supports EIP-2612 and EIP-3009 |
 | EVM | Shanghai; no Cancun opcodes |
 
-The live demo runs on Ethereum Sepolia (chain ID 11155111) with PYUSD standing in for tUSD8; PYUSD has the same EIP-3009 interface and 6 decimals, so the contracts and scripts are unchanged.
+The live deployment is on the Aevum testnet (`deployments/44005/`). The same contracts were also rehearsed on Ethereum Sepolia (chain ID 11155111) with PYUSD standing in for tUSD8, which has the same EIP-3009 interface and 6 decimals (`deployments/11155111/`).
 
 Engineering notes. There is no official bundler or paymaster, so collections and payments both use EIP-3009, with an unprivileged relayer paying gas; `receiveWithAuthorization` is bound to the fund contract so a signature cannot be front-run into a plain transfer. `eth_getLogs` is limited to 1,000 blocks per call, so index queries are paged. The Aevum explorer cannot verify contract sources yet, so the README carries deployment addresses, the commit and transaction hashes. Transactions are sent as legacy transactions.
 

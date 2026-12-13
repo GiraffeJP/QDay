@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { abis } from "@fund/contracts-ts";
-import { BaseError, type Abi, type Address } from "viem";
+import { type Abi, type Address } from "viem";
+import { describeError } from "../../lib/errors";
+import { DEMO_MODE } from "../../lib/chain";
+import { demoDefaults } from "../../lib/demo";
 import { publicClient, readFundAddress } from "../../lib/chain";
 
 export function ReceiptCompare() {
@@ -26,7 +29,7 @@ export function ReceiptCompare() {
       ]);
       setResult({ holder: holder as Address, owner: owner as Address, final: final as boolean });
     } catch (failure) {
-      setError(failure instanceof BaseError ? failure.shortMessage : String(failure));
+      setError(describeError(failure));
     } finally {
       setPending(false);
     }
@@ -36,7 +39,7 @@ export function ReceiptCompare() {
     <form className="panel" onSubmit={(event) => void compare(event)}>
       <h2>Compare payment attribution</h2>
       <label>Fund unit <input name="unit" inputMode="numeric" pattern="[1-9][0-9]*" defaultValue="1" required /></label>{" "}
-      <label>Event time (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" required /></label>{" "}
+      <label>Event time (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" defaultValue={DEMO_MODE ? demoDefaults.recordDate : undefined} required /></label>{" "}
       <button disabled={pending}>{pending ? "Reading…" : "Compare"}</button>
       {error && <p role="alert">{error}</p>}
       {result && (

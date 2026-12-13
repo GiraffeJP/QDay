@@ -1,2 +1,1 @@
-Not deployed yet.
-scripts/deploy.ts writes the output of `git rev-parse HEAD` here on deployment.
+6050061e30b7b4e50c25eb33539386d924c872c1

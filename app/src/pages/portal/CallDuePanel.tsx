@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { abis } from "@fund/contracts-ts";
-import { RECEIVE_WITH_AUTHORIZATION_TYPES } from "@fund/shared";
-import { BaseError, isHex, parseSignature, toHex, type Abi, type Address, type Hash, type Hex } from "viem";
-import { connectWallet, publicClient, readTreasuryAddress, NETWORK } from "../../lib/chain";
+import { CHAIN_ID, EXPLORER_URL, RECEIVE_WITH_AUTHORIZATION_TYPES } from "@fund/shared";
+import { isHex, parseSignature, toHex, type Abi, type Address, type Hash, type Hex } from "viem";
+import { describeError } from "../../lib/errors";
+import { DEMO_MODE } from "../../lib/chain";
+import { demoDefaults } from "../../lib/demo";
+import { connectWallet, publicClient, readTreasuryAddress } from "../../lib/chain";
 
 const relayBase = (import.meta.env.VITE_RELAYER_URL as string | undefined) ?? "/relayer";
 
@@ -39,38 +42,51 @@ export function CallDuePanel() {
       }) as Hex;
       const signed = await wallet.signTypedData({
         account,
-        domain: { ...NETWORK.tokenDomain, chainId: NETWORK.chainId, verifyingContract: token as Address },
+        domain: { name: "tUSD8", version: "2", chainId: CHAIN_ID, verifyingContract: token as Address },
         types: RECEIVE_WITH_AUTHORIZATION_TYPES,
         primaryType: "ReceiveWithAuthorization",
         message: { from: account, to: address, value: amount, validAfter, validBefore, nonce },
       });
       const { yParity, r, s } = parseSignature(signed);
-      const response = await fetch(`${relayBase}/eip3009/receive`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          tokenId: tokenId.toString(),
-          instant: instant.toString(),
-          payer: account,
-          validAfter: validAfter.toString(),
-          validBefore: validBefore.toString(),
-          nonce,
-          salt,
-          v: yParity + 27,
-          r,
-          s,
-        }),
-      });
-      const result = await response.json() as { hash?: string; error?: string };
-      if (!response.ok || !result.hash || !isHex(result.hash)) {
-        throw new Error(result.error ?? "The relayer did not return a transaction hash.");
+      let relayed: Hash;
+      if (DEMO_MODE) {
+        // Demo mode has no relayer: pay with the same authorisation directly on the in-memory chain.
+        const transaction = {
+          address, abi: abis.AsOfTreasury as Abi, functionName: "payCapitalCall",
+          args: [tokenId, instant, account, salt, { validAfter, validBefore, nonce, v: yParity + 27, r, s }],
+          account,
+        } as const;
+        await publicClient.simulateContract(transaction);
+        relayed = await wallet.writeContract({ ...transaction, gasPrice: 1_000_000_000n, type: "legacy" } as never);
+      } else {
+        const response = await fetch(`${relayBase}/eip3009/receive`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            tokenId: tokenId.toString(),
+            instant: instant.toString(),
+            payer: account,
+            validAfter: validAfter.toString(),
+            validBefore: validBefore.toString(),
+            nonce,
+            salt,
+            v: yParity + 27,
+            r,
+            s,
+          }),
+        });
+        const result = await response.json() as { hash?: string; error?: string };
+        if (!response.ok || !result.hash || !isHex(result.hash)) {
+          throw new Error(result.error ?? "The relayer did not return a transaction hash.");
+        }
+        relayed = result.hash;
       }
-      setHash(result.hash);
-      const receipt = await publicClient.waitForTransactionReceipt({ hash: result.hash });
+      setHash(relayed);
+      const receipt = await publicClient.waitForTransactionReceipt({ hash: relayed });
       if (receipt.status !== "success") throw new Error("The capital-call transaction reverted.");
       setConfirmed(true);
     } catch (failure) {
-      setError(failure instanceof BaseError ? failure.shortMessage : String(failure));
+      setError(describeError(failure));
     } finally {
       setPending(false);
     }
@@ -80,10 +96,10 @@ export function CallDuePanel() {
     <form className="panel" onSubmit={(event) => void pay(event)}>
       <h2>Pay capital call</h2>
       <label>Fund unit <input name="unit" inputMode="numeric" pattern="[1-9][0-9]*" defaultValue="1" required /></label>{" "}
-      <label>Call time (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" required /></label>{" "}
+      <label>Call time (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" defaultValue={DEMO_MODE ? demoDefaults.callInstant : undefined} required /></label>{" "}
       <button disabled={pending}>{pending ? "Waiting for confirmation…" : "Sign payment authorization"}</button>
       {error && <p role="alert">{error}</p>}
-      {hash && <p role="status"><a href={`${NETWORK.explorer}/tx/${hash}`}>{confirmed ? "View confirmed payment" : "View submitted payment"}</a></p>}
+      {hash && <p role="status"><a href={`${EXPLORER_URL}/tx/${hash}`}>{confirmed ? "View confirmed payment" : "View submitted payment"}</a></p>}
     </form>
   );
 }

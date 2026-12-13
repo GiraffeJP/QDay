@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { abis } from "@fund/contracts-ts";
+import { EXPLORER_URL } from "@fund/shared";
 import {
-  BaseError, isAddress, keccak256, toHex, zeroHash, type Abi, type Address, type Hash, type Hex,
+  isAddress, keccak256, toHex, zeroHash, type Abi, type Address, type Hash, type Hex,
 } from "viem";
-import { connectWallet, publicClient, readFundAddress, readSettlementAddress, NETWORK } from "../../lib/chain";
+import { describeError } from "../../lib/errors";
+import { DEMO_MODE } from "../../lib/chain";
+import { demoDefaults } from "../../lib/demo";
+import { connectWallet, publicClient, readFundAddress, readSettlementAddress } from "../../lib/chain";
 
 type Action = "open" | "heartbeat" | "sign" | "finalize" | "cancel";
 type Proof = {
@@ -108,7 +112,7 @@ export function RatifyVetoPanel() {
       setProof({ settlementId, commitment, reference, effectiveAt, signature, address });
       setAction("finalize");
     } catch (failure) {
-      setError(failure instanceof BaseError ? failure.shortMessage : String(failure));
+      setError(describeError(failure));
     } finally {
       setBusy(false);
     }
@@ -129,18 +133,18 @@ export function RatifyVetoPanel() {
       {action !== "finalize" && (
         <label>Fund unit <input name="unit" inputMode="numeric" pattern="[1-9][0-9]*" defaultValue="1" required /></label>
       )}
-      {action === "open" && <label>Expected holder <input name="holder" pattern="0x[0-9a-fA-F]{40}" required /></label>}
+      {action === "open" && <label>Expected holder <input name="holder" pattern="0x[0-9a-fA-F]{40}" defaultValue={DEMO_MODE ? demoDefaults.expectedHolder : undefined} required /></label>}
       {(action === "open" || action === "heartbeat") && (
         <label>Deadline in seconds <input name="seconds" inputMode="numeric" pattern="[1-9][0-9]*" defaultValue="3600" required /></label>
       )}
       {action === "sign" && (
         <>
-          <label>Record commitment <input name="commitment" pattern="0x[0-9a-fA-F]{64}" required /></label>
-          <label>Registry reference <input name="reference" pattern="0x[0-9a-fA-F]{64}" required /></label>
-          <label>Effective time (Unix seconds) <input name="effectiveAt" inputMode="numeric" pattern="[0-9]+" required /></label>
+          <label>Record commitment <input name="commitment" pattern="0x[0-9a-fA-F]{64}" defaultValue={DEMO_MODE ? demoDefaults.commitment : undefined} required /></label>
+          <label>Registry reference <input name="reference" pattern="0x[0-9a-fA-F]{64}" defaultValue={DEMO_MODE ? demoDefaults.reference : undefined} required /></label>
+          <label>Effective time (Unix seconds) <input name="effectiveAt" inputMode="numeric" pattern="[0-9]+" defaultValue={DEMO_MODE ? demoDefaults.effectiveAt : undefined} required /></label>
         </>
       )}
-      {action === "cancel" && <label>Reason <input name="reason" maxLength={200} required /></label>}
+      {action === "cancel" && <label>Reason <input name="reason" maxLength={200} defaultValue={DEMO_MODE ? demoDefaults.reason : undefined} required /></label>}
       {action === "finalize" && proof && (
         <p role="status">Attestation signed. Any connected wallet can submit it.</p>
       )}
@@ -148,7 +152,7 @@ export function RatifyVetoPanel() {
         {busy ? "Waiting for wallet or confirmation…" : "Continue"}
       </button>
       {error && <p role="alert">{error}</p>}
-      {hash && <p role="status"><a href={`${NETWORK.explorer}/tx/${hash}`}>View confirmed transaction</a></p>}
+      {hash && <p role="status"><a href={`${EXPLORER_URL}/tx/${hash}`}>View confirmed transaction</a></p>}
     </form>
   );
 }

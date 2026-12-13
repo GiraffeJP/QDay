@@ -6,9 +6,12 @@ It accepts an LP's EIP-3009 `receiveWithAuthorization` signature for a capital c
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /health` | Liveness check; `configured` is true once `RELAYER_KEY` and `AS_OF_TREASURY_ADDRESS` are set |
-| `POST /eip3009/receive` | Relay a capital-call payment: `{ tokenId, instant, payer, salt, validAfter, validBefore, nonce, v, r, s }`; returns `202 { hash }` |
+| `GET /health` | Liveness check; `configured` says whether the key and addresses are all set |
+| `POST /eip3009/receive` | Relay an EIP-3009 capital-call payment (`payCapitalCall`) |
+
+Polling starts from `REGISTRAR_SIM_URL`, runs every `RELAYER_POLL_MS` (default 5000) and watches
+`RELAYER_TOKEN_IDS` (default `1,2,3,4`); the same proof is not resent within 60 seconds.
 
 Environment: `RELAYER_KEY`, `CHAIN_ID`, `RPC_URL`, `AS_OF_TREASURY_ADDRESS`, `REGISTRAR_SIM_URL` (default `http://localhost:8787`), `RELAYER_PORT` (default 8788).
 
-Polling registrar-sim for attestations and relaying `finalizeSettlement` is on the roadmap; in the live demo the relayer account submits it from `scripts/scenario.ts`.
+Status: implemented. Relaying grants no rights: `finalizeSettlement` verification never reads `msg.sender`.

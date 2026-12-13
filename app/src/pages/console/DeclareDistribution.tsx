@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { abis } from "@fund/contracts-ts";
-import { RECEIVE_WITH_AUTHORIZATION_TYPES, TUSD8_DECIMALS } from "@fund/shared";
-import { BaseError, parseSignature, parseUnits, toHex, type Abi, type Address, type Hash } from "viem";
-import { connectWallet, publicClient, readTreasuryAddress, NETWORK } from "../../lib/chain";
+import { CHAIN_ID, EXPLORER_URL, RECEIVE_WITH_AUTHORIZATION_TYPES, TUSD8_DECIMALS } from "@fund/shared";
+import { parseSignature, parseUnits, toHex, type Abi, type Address, type Hash } from "viem";
+import { describeError } from "../../lib/errors";
+import { DEMO_MODE } from "../../lib/chain";
+import { demoDefaults } from "../../lib/demo";
+import { connectWallet, publicClient, readTreasuryAddress } from "../../lib/chain";
 
 export function DeclareDistribution() {
   const [pending, setPending] = useState(false);
@@ -36,7 +39,7 @@ export function DeclareDistribution() {
       const nonce = toHex(crypto.getRandomValues(new Uint8Array(32)));
       const signed = await wallet.signTypedData({
         account,
-        domain: { ...NETWORK.tokenDomain, chainId: NETWORK.chainId, verifyingContract: token as Address },
+        domain: { name: "tUSD8", version: "2", chainId: CHAIN_ID, verifyingContract: token as Address },
         types: RECEIVE_WITH_AUTHORIZATION_TYPES,
         primaryType: "ReceiveWithAuthorization",
         message: { from: account, to: address, value: amount, validAfter, validBefore, nonce },
@@ -53,7 +56,7 @@ export function DeclareDistribution() {
       if (receipt.status !== "success") throw new Error(`Transaction reverted: ${hash}`);
       setConfirmed(hash);
     } catch (failure) {
-      setError(failure instanceof BaseError ? failure.shortMessage : String(failure));
+      setError(describeError(failure));
     } finally {
       setPending(false);
     }
@@ -63,11 +66,11 @@ export function DeclareDistribution() {
     <form className="panel" onSubmit={(event) => void declare(event)}>
       <h2>Fund a distribution</h2>
       <label>Fund unit <input name="unit" inputMode="numeric" pattern="[1-9][0-9]*" defaultValue="1" required /></label>{" "}
-      <label>Record date (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" required /></label>{" "}
-      <label>{NETWORK.tokenSymbol} <input name="amount" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" defaultValue="0.10" required /></label>{" "}
+      <label>Record date (Unix seconds) <input name="instant" inputMode="numeric" pattern="[0-9]+" defaultValue={DEMO_MODE ? demoDefaults.recordDate : undefined} required /></label>{" "}
+      <label>tUSD8 <input name="amount" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" defaultValue="0.10" required /></label>{" "}
       <button disabled={pending}>{pending ? "Waiting for confirmation…" : "Fund distribution"}</button>
       {error && <p role="alert">{error}</p>}
-      {confirmed && <p role="status"><a href={`${NETWORK.explorer}/tx/${confirmed}`}>View confirmed distribution</a></p>}
+      {confirmed && <p role="status"><a href={`${EXPLORER_URL}/tx/${confirmed}`}>View confirmed distribution</a></p>}
     </form>
   );
 }

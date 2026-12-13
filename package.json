@@ -11,10 +11,13 @@
     "deploy": "tsx scripts/deploy.ts",
     "seed": "tsx scripts/seed.ts",
     "demo": "tsx scripts/scenario.ts",
-    "up": "docker compose up --build"
+    "up": "docker compose up --build",
+    "dry-run": "bash scripts/dry-run.sh",
+    "demo:app": "VITE_DEMO_MODE=1 pnpm --filter @fund/app dev"
   },
   "devDependencies": {
     "tsx": "^4.19.0",
     "typescript": "^5.5.4"
-  }
+  },
+  "packageManager": "pnpm@11.25.0"
 }

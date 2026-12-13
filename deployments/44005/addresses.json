@@ -1,18 +1,44 @@
 {
   "chainId": 44005,
-  "deployedAt": null,
-  "commit": null,
-  "note": "Placeholder: scripts/deploy.ts fills this in when the contracts are deployed to Aevum. The Aevum explorer cannot verify sources, so this file is committed as deployment evidence.",
+  "deployedAt": "2026-12-11T06:44:56.262Z",
+  "commit": "6050061e30b7b4e50c25eb33539386d924c872c1",
+  "note": "The explorer cannot verify contract source yet, so this file is committed as deployment evidence. Written by pnpm run deploy.",
   "contracts": {
-    "FundUnit": null,
-    "FundSettlement": null,
-    "AsOfTreasury": null,
-    "RegistrarAttestation": null,
+    "RegistrarAttestation": "0xd891d4937d36086d929bc4f6b02e4ac716eb9b6c",
+    "FundUnit": "0x8af6ccb4ffee0d1e777e6bb07cb93e62670c069d",
+    "FundSettlement": "0x27480fc64e39817e62e864d6bd21252923b20f99",
+    "AsOfTreasury": "0x9bc7f30bad7dba7bcbab98558e0ceef114f9c38e",
     "WatchtowerFreshnessLayer": null
   },
-  "registerId": null,
+  "registerId": "0x34547114924df09ac495a22eac022c3c09ece1970ae96cc609af17cc39015930",
   "profile": {
-    "settlementPeriod": null,
-    "horizon": null
-  }
+    "settlementPeriod": "172800",
+    "horizon": "300"
+  },
+  "transactions": [
+    {
+      "contractName": "RegistrarAttestation",
+      "address": "0xd891d4937d36086d929bc4f6b02e4ac716eb9b6c",
+      "txHash": "0x3c363bc38d388c6b9eefca69bcb2cf8b64cbfea39d36638191b0e64b8151445d",
+      "blockNumber": "5384254"
+    },
+    {
+      "contractName": "FundUnit",
+      "address": "0x8af6ccb4ffee0d1e777e6bb07cb93e62670c069d",
+      "txHash": "0x1740d3451ca7f2b8e11717448bd1b3f84a682f7a140c345c142e905fdc0b0009",
+      "blockNumber": "5384258"
+    },
+    {
+      "contractName": "FundSettlement",
+      "address": "0x27480fc64e39817e62e864d6bd21252923b20f99",
+      "txHash": "0x1b95a2dc2c54822bf0d19c239e9e53f2cf93d6874d10019756b31e8946a775c1",
+      "blockNumber": "5384262"
+    },
+    {
+      "contractName": "AsOfTreasury",
+      "address": "0x9bc7f30bad7dba7bcbab98558e0ceef114f9c38e",
+      "txHash": "0x3096834e5117bf2810c7f2c4b6b3f5b6c70446ad9af6aeebd3c38366fd88f73f",
+      "blockNumber": "5384266"
+    }
+  ]
 }

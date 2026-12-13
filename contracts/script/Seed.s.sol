@@ -13,7 +13,9 @@ contract Seed is Script {
         uint256 managerKey = vm.envUint("GP_KEY");
         uint256 registrarKey = vm.envUint("REGISTRAR_KEY");
         address holder = vm.addr(vm.envUint("LP_A_KEY"));
-        uint64 effectiveAt = uint64(block.timestamp);
+        // The first entry's instant must lie in the past: the distribution record date and the callInstant
+        // may not be later than block.timestamp, and they must be later than the first entry to fall inside the projection.
+        uint64 effectiveAt = uint64(block.timestamp) - 10 minutes;
 
         for (uint256 tokenId = 1; tokenId <= 4; ++tokenId) {
             if (unit.entryCount(tokenId) != 0) continue;
